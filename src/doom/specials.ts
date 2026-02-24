@@ -318,7 +318,7 @@ const doomSpecials: { [key: number]: () => SpecialAction } = {
 type SpecialAction = (mobj: MapObject, linedef: LineDef, trigger: TriggerType, side: -1 | 1) => SpecialDefinition | undefined;
 // Push, Switch, Walk, Gun (shoot)
 export type TriggerType = 'P' | 'S' | 'W' | 'G';
-const maxZ = 32000;
+export const maxZ = 32000;
 
 export function triggerSpecial(mobj: MapObject, linedef: LineDef, trigger: TriggerType, side: -1 | 1) {
     if (ignoreLines.has(linedef.special)) {

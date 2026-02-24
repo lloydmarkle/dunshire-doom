@@ -4,6 +4,7 @@ import { TransparentWindowTexture, type MapTextureAtlas } from "./TextureAtlas";
 import { HALF_PI, lineLength, MapRuntime, type LineDef, type Sector, type SideDef, type Vertex, type WallTextureType } from "../../doom";
 import type { RenderSector } from '../RenderData';
 import { inspectorAttributeName } from './MapMeshMaterial';
+import { maxZ } from '../../doom/specials';
 
 // https://github.com/mrdoob/three.js/issues/17361
 function flipWindingOrder(geometry: BufferGeometry) {
@@ -183,7 +184,6 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
         return geos;
     };
 
-    const maxZ = 32000;
     // the code reads easier if we always compare partition
     const unused = [-maxZ, maxZ];
     const floorCeil = (partition: 'A' | 'B' | 'C', side: SideDef) => {

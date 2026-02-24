@@ -15,6 +15,7 @@ export * from './doom/store'
 export * from './doom/text'
 export * from './doom/sprite'
 export * from './doom/error'
+export { maxZ } from './doom/specials'
 
 export const data = {
     skills: [

@@ -5,11 +5,12 @@
     import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass';
     import { GammaCorrectionShader } from 'three/examples/jsm/shaders/GammaCorrectionShader';
     import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass";
+    import { Pass } from "three/examples/jsm/postprocessing/Pass";
     import { ScreenColorShader } from "./Shaders/ScreenColorShader";
     import Weapon from "./Map/Weapon.svelte";
+    import Automap from "./Automap/Root.svelte";
     import { ticksPerSecond } from "../doom";
     import { Camera, Scene } from "three";
-    import { OrthographicCamera } from "three";
     import R1 from "./Map/Root.svelte";
     import R2 from "./R2/Root.svelte";
     import { onMount } from "svelte";
@@ -40,26 +41,31 @@
     $: cPass.uniforms.damageCount.value = $damageCount;
     $: cPass.uniforms.bonusCount.value = $bonusCount;
 
+    let showAutomap = true;
+    let automapPass: Pass;
+
     let hudScene: Scene;
-    let hudCam: OrthographicCamera;
     // Using a shader pass requires a bit more work now with threlte6
     // https://threlte.xyz/docs/learn/advanced/migration-guide#usethrelteroot-has-been-removed
     const { scene, camera, size } = useThrelte();
     const composer = new EffectComposer(renderer);
 
-    const setupEffectComposer = (camera: Camera, hudScene: Scene) => {
+    const setupEffectComposer = (camera: Camera, hudScene: Scene, automapPass: Pass) => {
         composer.passes.length = 0;
         composer.addPass(new RenderPass(scene, camera));
         if (hudScene) {
-            const p = new RenderPass(hudScene, hudCam);
+            const p = new RenderPass(hudScene, hudScene.children[0] as Camera);
             p.clear = false;
             p.clearDepth = true;
             composer.addPass(p);
         }
+        if (automapPass) {
+            composer.addPass(automapPass);
+        }
         composer.addPass(new ShaderPass(GammaCorrectionShader));
         composer.addPass(cPass);
     }
-    $: setupEffectComposer($camera, hudScene);
+    $: setupEffectComposer($camera, hudScene, automapPass);
     $: composer.setSize($size.width, $size.height);
 
     useTask('doom-render', delta => {
@@ -124,18 +130,23 @@
 </script>
 
 <Stats />
+
+{#if showAutomap}
+<Automap {map} bind:pass={automapPass} />
+{/if}
+
 {#if $renderMode === 'r2'}
-    <R2 map={map} {spriteSheet} />
+    <R2 {map} {spriteSheet} />
 {:else}
-    <R1 map={map} />
+    <R1 {map} />
 {/if}
 
 <!--
-    Don't attach the scene to the parent scene (the root) because we are only rendering the HUD
-    which is composited by a RenderPass
+    Don't attach the scene to the parent scene (the root) because the HUD
+    is composited by a RenderPass
 -->
 <T.Scene attach={() => {}} bind:ref={hudScene} >
-    <T.OrthographicCamera bind:ref={hudCam} />
+    <T.OrthographicCamera />
     <T.AmbientLight color={'white'} intensity={4} />
     <Weapon player={map.player} {yScale} />
 </T.Scene>
