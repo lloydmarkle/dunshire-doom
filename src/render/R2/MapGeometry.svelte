@@ -24,7 +24,7 @@
 
     console.time('map-geo')
     if (import.meta.hot) {
-        import.meta.hot.acceptExports('MapGeometry',m => {
+        import.meta.hot.acceptExports('MapGeometry', m => {
             dataCache.remove('textureAtlas');
             dataCache.remove('mapGeometry');
         });
@@ -118,8 +118,8 @@
 <T.Mesh
     renderOrder={0}
     geometry={skyGeometry}
-    material={skyMaterial}
 >
+    <T is={skyMaterial} attach="material" />
     <Wireframe />
 </T.Mesh>
 
@@ -127,12 +127,14 @@
     onclick={hit(geometry)}
     renderOrder={1}
     {geometry}
-    {material}
-    customDepthMaterial={depthMaterial}
-    customDistanceMaterial={distanceMaterial}
     {receiveShadow}
     {castShadow}
 >
+    <slot name="material">
+        <T is={material} attach="material" />
+        <T is={depthMaterial} attach="customDepthMaterial" />
+        <T is={distanceMaterial} attach="customDistanceMaterial" />
+    </slot>
     <Wireframe />
 </T.Mesh>
 
@@ -140,12 +142,14 @@
     onclick={hit(translucentGeometry)}
     renderOrder={1}
     geometry={translucentGeometry}
-    material={tranMaterial.material}
-    customDepthMaterial={tranMaterial.depthMaterial}
-    customDistanceMaterial={tranMaterial.distanceMaterial}
     {receiveShadow}
     {castShadow}
 >
+    <slot name="tmaterial">
+        <T is={tranMaterial.material} attach="material" />
+        <T is={tranMaterial.depthMaterial} attach="customDepthMaterial" />
+        <T is={tranMaterial.distanceMaterial} attach="customDistanceMaterial" />
+    </slot>
     <Wireframe />
 </T.Mesh>
 

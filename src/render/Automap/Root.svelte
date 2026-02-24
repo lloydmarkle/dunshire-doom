@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { OrthographicCamera, type Scene } from "three";
+    import { OrthographicCamera, ShaderMaterial, type Scene } from "three";
     import { HALF_PI, type MapRuntime, maxZ } from "../../doom";
     import { buildLightMap } from "../R2/MapLighting";
     import { onDestroy } from "svelte";
@@ -43,6 +43,33 @@
     });
     pass = automapPass;
 
+    const mat = new ShaderMaterial({
+        uniforms: {
+            'map': { value: null },
+            'time': { value: 1.0 },
+        },
+        vertexShader: `
+        #include <common>
+        varying vec3 vNormal;
+        varying vec2 vUv;
+        void main() {
+            vUv = uv;
+            vNormal = normal;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+        fragmentShader: `
+        #include <common>
+        varying vec3 vNormal;
+        varying vec2 vUv;
+        void main() {
+            // float n = dot(vNormal, vec3(0.0, 0.0, 1.0));
+            // if (n < 0.0) {
+            //     discard;
+            // }
+            gl_FragColor = vec4(vNormal * .5 + .5, 1.0);
+        }`,
+    });
+
     let zoom = $state(500);
     let scene = $state<Scene>();
     let cam = $state<OrthographicCamera>();
@@ -67,10 +94,13 @@
     <T.OrthographicCamera bind:ref={cam}
         rotation.x={0}
         rotation.y={0}
-        position.z={maxZ + 1}
+        position.z={maxZ}
         far={2 * (maxZ + 1)}
         zoom={expoIn(zoom / 1000) * 10}
     />
     <T.AmbientLight color={'white'} intensity={4} />
-    <MapGeometry {map} {lighting} />
+    <MapGeometry {map} {lighting}>
+        <T is={mat} attach="material" slot="material" />
+        <T is={mat} attach="material" slot="tmaterial" />
+    </MapGeometry>
 </T.Scene>
