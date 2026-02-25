@@ -4,6 +4,7 @@ export * from './doom/wad/wadfile';
 export * from './doom/wad/doomwad';
 export * from './doom/wad/picture';
 export * from './doom/game'
+export { type ControllerInput } from './doom/game-input';
 export * from './doom/map-data'
 export * from './doom/map-object'
 export * from './doom/map-runtime'

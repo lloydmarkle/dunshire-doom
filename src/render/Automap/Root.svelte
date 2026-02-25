@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { OrthographicCamera, ShaderMaterial, type Scene } from "three";
+    import { OrthographicCamera, ShaderMaterial, Vector3, type Scene } from "three";
     import { HALF_PI, type MapRuntime, maxZ } from "../../doom";
     import { T, useTask, useThrelte } from "@threlte/core";
     import { useFBO } from "@threlte/extras";
@@ -74,25 +74,88 @@
         }`,
     });
 
+    let followMode = $state(true);
+    let mapOffset = $state(new Vector3());
     let zoom = $state(500);
+    let screenZoom = $derived(expoIn(zoom / 1000) * 10);
     let scene = $state<Scene>();
     let cam = $state<OrthographicCamera>();
-    useTask(() => {
-        cam.rotation.z = map.player.direction - HALF_PI;
-        cam.position.x = map.player.position.x;
-        cam.position.y = map.player.position.y;
+    useTask(delta => {
+        processKeyboardInput();
+        const rotation = map.player.direction - HALF_PI;
+        const move = 600 * (input.shift ? 5 : 1) * delta / screenZoom;
+        mapOffset.x += Math.cos(map.player.direction - HALF_PI) * move * input.x
+            + Math.cos(map.player.direction) * move * input.y;
+        mapOffset.y += Math.sin(map.player.direction - HALF_PI) * move * input.x
+            + Math.sin(map.player.direction) * move * input.y;
+
+        zoom = Math.max(200, Math.min(1000, zoom + map.game.input.aim.z));
+        map.game.input.aim.setZ(0);
+
+        if (followMode) {
+            cam.rotation.z = rotation;
+            mapOffset.x = map.player.position.x;
+            mapOffset.y = map.player.position.y;
+        }
+        cam.position.x = mapOffset.x;
+        cam.position.y = mapOffset.y;
 
         const lastRenderTarget = renderer.getRenderTarget();
         renderer.setRenderTarget(fbo);
         renderer.render(scene, cam);
         renderer.setRenderTarget(lastRenderTarget);
-
         automapPass.uniforms.tScene.value = fbo.texture;
-
-        zoom = Math.max(200, Math.min(1000, zoom + map.game.input.aim.z));
-        map.game.input.aim.setZ(0);
     }, { stage: renderStage, before: 'doom-render' });
+
+    const input = { x: 0, y: 0, shift: false };
+    const keyMap = {
+        'ArrowLeft': () => input.x = -1,
+        'KeyJ': () => input.x = -1,
+        'ArrowRight': () => input.x = 1,
+        'KeyL': () => input.x = 1,
+        'ArrowUp': () => input.y = 1,
+        'KeyI': () => input.y = 1,
+        'ArrowDown': () => input.y = -1,
+        'KeyK': () => input.y = -1,
+        'ShiftLeft': () => input.shift = true,
+        'ShiftRight': () => input.shift = true,
+    };
+    const keyState: { [code: string]: boolean } = {};
+    const processKeyboardInput = () => {
+        input.x = input.y = 0;
+        input.shift = false;
+        Object.entries(keyState).forEach(([code, pressed]) => {
+            if (pressed) {
+                keyMap[code]();
+            }
+        })
+    }
+
+    const keydown = (ev: KeyboardEvent) => {
+        const lkey = ev.key.toLowerCase();
+        if (lkey === 'f') {
+            followMode = !followMode;
+            if (followMode) {
+                mapOffset.set(map.player.position.x, map.player.position.y, 0);
+            }
+            map.player.hudMessage.set(`Follow mode ${followMode ? 'on' : 'off'}`);
+            return;
+        }
+
+        if (ev.code in keyMap) {
+            keyState[ev.code] = true;
+            ev.preventDefault();
+        }
+    };
+    const keyup = (ev: KeyboardEvent) => {
+        if (ev.code in keyMap) {
+            keyState[ev.code] = false;
+            ev.preventDefault();
+        }
+    };
 </script>
+
+<svelte:window onkeydown={keydown} onkeyup={keyup} />
 
 <T.Scene attach={() => {}} bind:ref={scene}>
     <T.OrthographicCamera bind:ref={cam}
@@ -100,7 +163,7 @@
         rotation.y={0}
         position.z={maxZ}
         far={2 * (maxZ + 1)}
-        zoom={expoIn(zoom / 1000) * 10}
+        zoom={screenZoom}
     />
 
     <T.AmbientLight color={'white'} intensity={4} />

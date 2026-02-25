@@ -91,22 +91,18 @@
         return () => cancelAnimationFrame(handle);
     });
 
-    const preventDefault = (fn: (...args: any[]) => void) => (ev: Event) => {
-        ev.preventDefault();
-        fn.call(this, ev);
-	};
-
     function keyup(ev: KeyboardEvent) {
         switch (ev.code) {
             // show menu, we don't need to catch "escape" because pointer lock handles that
             case "Backquote":
                 pointerLock.releaseLock();
+                ev.preventDefault();
                 break;
         }
     }
 </script>
 
-<svelte:window onkeyup={preventDefault(keyup)} />
+<svelte:window onkeyup={keyup} />
 
 <WipeContainer key={screenName}>
     <div

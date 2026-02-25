@@ -1,5 +1,5 @@
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils';
-import { BufferAttribute, IntType, PlaneGeometry, type BufferGeometry } from "three";
+import { BufferAttribute, IntType, LinearSRGBColorSpace, PlaneGeometry, SRGBColorSpace, type BufferGeometry } from "three";
 import { HALF_PI, lineLength, MapRuntime, type Line, type LineDef, type Palette, type Sector, type Vertex } from "../../doom";
 
 const automapSecret = 0x0020;
@@ -23,7 +23,7 @@ function geometryBuilder() {
     let geoInfo: GeoInfo[] = [];
     let numVertex = 0;
 
-    // Since everything is a plane, how much better would instanced geometry be?
+    // Since everything is a plane, how much better would instanced geometry be a much b?
     const addWallGeometry = (length: number, mid: Vertex, angle: number) => {
         const geom = new PlaneGeometry(2, length);
         geom.rotateZ(angle - HALF_PI);
@@ -147,7 +147,7 @@ function mapGeometryUpdater(palette: Palette) {
         let end = (info.vertexCount + info.vertexOffset) * 2;
         for (let i = info.vertexOffset * 2; i < end; i += 2) {
             info.geom.attributes.doomMap.array[i + 0] = (ld.flags & automapShow) ? 1 : 0;
-            info.geom.attributes.doomMap.array[i + 1] = colour.getHex();
+            info.geom.attributes.doomMap.array[i + 1] = colour.getHex(LinearSRGBColorSpace);
         }
         info.geom.attributes.doomMap.needsUpdate = true;
     };

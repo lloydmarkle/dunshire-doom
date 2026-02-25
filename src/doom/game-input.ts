@@ -149,6 +149,7 @@ export class GameInput {
         const freeFly = this.player.info.flags & MFFlags.MF_NOGRAVITY;
         let speed = this.input.slow ? playerSpeeds['crawl?'] :
             this.alwaysRun.val !== this.input.run ? playerSpeeds['run'] : playerSpeeds['walk'];
+
         if (this.player.onGround || freeFly) {
             if (freeFly && !this.input.slow) {
                 speed *= 2;
