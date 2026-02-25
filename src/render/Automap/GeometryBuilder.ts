@@ -24,6 +24,7 @@ function geometryBuilder() {
     let numVertex = 0;
 
     // Since everything is a plane, how much better would instanced geometry be a much b?
+    // Or maybe LineSegmentsGeometry?
     const addWallGeometry = (length: number, mid: Vertex, angle: number) => {
         const geom = new PlaneGeometry(2, length);
         geom.rotateZ(angle - HALF_PI);

@@ -1,3 +1,14 @@
+<script lang="ts" module>
+    const alphaLevels = [.2, .6, 1];
+
+    // store all these values the module so they persist for the duration of the session.
+    let alphaIndex = 1;
+    let followMode = $state(true);
+    // reset these values when map changes
+    let zoom = $state(500);
+    let mapOffset = $state(new Vector3());
+    let angle = $state(0);
+</script>
 <script lang="ts">
     import { OrthographicCamera, ShaderMaterial, Vector3, type Scene } from "three";
     import { HALF_PI, type MapRuntime, maxZ } from "../../doom";
@@ -14,6 +25,14 @@
         pass: Pass;
     }
     let { map, pass = $bindable() }: Props = $props();
+
+    $effect(() => {
+        if (map) {
+            zoom = 500;
+            mapOffset.copy(map.player.position);
+            angle = 0;
+        }
+    });
 
     const { dataCache } = useDoomMap();
     const { renderer, renderStage } = useThrelte();
@@ -34,7 +53,8 @@
     const automapPass = new ShaderPass({
         uniforms: {
             tDiffuse: { value: null },
-            tScene: { value: null },
+            tBlend: { value: null },
+            tLevel: { value: alphaLevels[alphaIndex] },
         },
         vertexShader: `
         varying vec2 vUv;
@@ -44,10 +64,11 @@
         }`,
         fragmentShader: `
         uniform sampler2D tDiffuse;
-        uniform sampler2D tScene;
+        uniform sampler2D tBlend;
+        uniform float tLevel;
         varying vec2 vUv;
         void main() {
-            gl_FragColor = mix(texture2D(tDiffuse, vUv), texture2D(tScene, vUv), .7);
+            gl_FragColor = mix(texture2D(tDiffuse, vUv), texture2D(tBlend, vUv), tLevel);
         }`,
     });
     pass = automapPass;
@@ -57,43 +78,38 @@
         vertexShader: `
         #include <common>
         attribute ivec2 doomMap;
-        varying vec3 vColor;
+        varying vec4 vColor;
         void main() {
             int c = doomMap.y;
-            vColor = vec3(
+            vColor = vec4(
                 float((c >> 16) & 0xff),
                 float((c >> 8) & 0xff),
-                float((c >> 0) & 0xff)) / 255.0;
+                float((c >> 0) & 0xff), 255.0) / 255.0;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
         fragmentShader: `
-        #include <common>
-        varying vec3 vColor;
+        varying vec4 vColor;
         void main() {
-            gl_FragColor = vec4(vColor, 1.0);
+            gl_FragColor = vColor;
         }`,
     });
 
-    let followMode = $state(true);
-    let mapOffset = $state(new Vector3());
-    let zoom = $state(500);
     let screenZoom = $derived(expoIn(zoom / 1000) * 10);
     let scene = $state<Scene>();
     let cam = $state<OrthographicCamera>();
     useTask(delta => {
         processKeyboardInput();
-        const rotation = map.player.direction - HALF_PI;
         const move = 600 * (input.shift ? 5 : 1) * delta / screenZoom;
-        mapOffset.x += Math.cos(map.player.direction - HALF_PI) * move * input.x
-            + Math.cos(map.player.direction) * move * input.y;
-        mapOffset.y += Math.sin(map.player.direction - HALF_PI) * move * input.x
-            + Math.sin(map.player.direction) * move * input.y;
+        mapOffset.x += Math.cos(angle) * move * input.x
+            + Math.cos(angle - HALF_PI) * move * input.y;
+        mapOffset.y += Math.sin(angle) * move * input.x
+            + Math.sin(angle - HALF_PI) * move * input.y;
 
         zoom = Math.max(200, Math.min(1000, zoom + map.game.input.aim.z));
         map.game.input.aim.setZ(0);
 
         if (followMode) {
-            cam.rotation.z = rotation;
+            angle = map.player.direction - HALF_PI;
             mapOffset.x = map.player.position.x;
             mapOffset.y = map.player.position.y;
         }
@@ -104,7 +120,7 @@
         renderer.setRenderTarget(fbo);
         renderer.render(scene, cam);
         renderer.setRenderTarget(lastRenderTarget);
-        automapPass.uniforms.tScene.value = fbo.texture;
+        automapPass.uniforms.tBlend.value = fbo.texture;
     }, { stage: renderStage, before: 'doom-render' });
 
     const input = { x: 0, y: 0, shift: false };
@@ -113,10 +129,10 @@
         'KeyJ': () => input.x = -1,
         'ArrowRight': () => input.x = 1,
         'KeyL': () => input.x = 1,
-        'ArrowUp': () => input.y = 1,
-        'KeyI': () => input.y = 1,
-        'ArrowDown': () => input.y = -1,
-        'KeyK': () => input.y = -1,
+        'ArrowUp': () => input.y = -1,
+        'KeyI': () => input.y = -1,
+        'ArrowDown': () => input.y = 1,
+        'KeyK': () => input.y = 1,
         'ShiftLeft': () => input.shift = true,
         'ShiftRight': () => input.shift = true,
     };
@@ -141,6 +157,10 @@
             map.player.hudMessage.set(`Follow mode ${followMode ? 'on' : 'off'}`);
             return;
         }
+        if (lkey === 'o') {
+            alphaIndex = (alphaIndex + 1) % alphaLevels.length;
+            automapPass.uniforms.tLevel.value = alphaLevels[alphaIndex];
+        }
 
         if (ev.code in keyMap) {
             keyState[ev.code] = true;
@@ -161,6 +181,7 @@
     <T.OrthographicCamera bind:ref={cam}
         rotation.x={0}
         rotation.y={0}
+        rotation.z={angle}
         position.z={maxZ}
         far={2 * (maxZ + 1)}
         zoom={screenZoom}

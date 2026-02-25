@@ -41,8 +41,9 @@
     $: cPass.uniforms.damageCount.value = $damageCount;
     $: cPass.uniforms.bonusCount.value = $bonusCount;
 
-    let showAutomap = true;
+    let showAutomap = false;
     let automapPass: Pass;
+    $: if (!showAutomap) automapPass = null;
 
     let hudScene: Scene;
     // Using a shader pass requires a bit more work now with threlte6
@@ -128,6 +129,13 @@
         return () => cancelAnimationFrame(frameReq);
     });
 </script>
+
+<svelte:window on:keydown={ev => {
+    if (ev.code === 'Tab') {
+        showAutomap = !showAutomap
+        ev.preventDefault();
+    }
+}} />
 
 <Stats />
 
