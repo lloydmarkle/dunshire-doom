@@ -467,7 +467,7 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
         const skyGeometry = skyBuilder.build('sky');
         const translucentGeometry = translucencyBuilder.build('map-translucent');
         const geometry = geoBuilder.build('map');
-        return { geometry, skyGeometry, translucentGeometry, updater: mapGeometryUpdater(textures) };
+        return { geometry, skyGeometry, translucentGeometry };
     };
 
     return { addSector, addLinedef, build };
@@ -618,12 +618,12 @@ export function buildMapGeometry(textureAtlas: MapTextureAtlas, mapRuntime: MapR
     disposables.push(mapRuntime.events.auto('sector-z', updateSectorZ)());
 
     const resetMotion = () => {
-        map.geometry.attributes.doomMotion.array.fill(0);
-        map.geometry.attributes.doomMotion.needsUpdate = true;
-        map.skyGeometry.attributes.doomMotion.array.fill(0);
-        map.skyGeometry.attributes.doomMotion.needsUpdate = true;
-        map.translucentGeometry.attributes.doomMotion.array.fill(0);
-        map.translucentGeometry.attributes.doomMotion.needsUpdate = true;
+        geometry.attributes.doomMotion.array.fill(0);
+        geometry.attributes.doomMotion.needsUpdate = true;
+        skyGeometry.attributes.doomMotion.array.fill(0);
+        skyGeometry.attributes.doomMotion.needsUpdate = true;
+        translucentGeometry.attributes.doomMotion.array.fill(0);
+        translucentGeometry.attributes.doomMotion.needsUpdate = true;
     }
     disposables.push(mapRuntime.events.auto('tick-start', resetMotion)());
     const update2SidedLinedefs = () => {
@@ -637,8 +637,8 @@ export function buildMapGeometry(textureAtlas: MapTextureAtlas, mapRuntime: MapR
         updateSectorZ(sector);
     });
 
-    const map = mapBuilder.build();
-    mapUpdater = map.updater;
+    const { geometry, skyGeometry, translucentGeometry } = mapBuilder.build();
+    mapUpdater = mapGeometryUpdater(textureAtlas);
     // all map geometry is built, so apply the update functions to position and size it
     pendingUpdates.forEach(fn => fn(mapUpdater));
     update2SidedLinedefs();
@@ -646,7 +646,6 @@ export function buildMapGeometry(textureAtlas: MapTextureAtlas, mapRuntime: MapR
     resetMotion();
     textureAtlas.commit();
 
-    const { geometry, skyGeometry, translucentGeometry } = map;
     const dispose = () => disposables.forEach(fn => fn());
     return { geometry, skyGeometry, translucentGeometry, dispose };
 }

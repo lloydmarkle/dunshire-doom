@@ -3,6 +3,13 @@ import { dword, int16, word } from "./wadfile";
 
 export type Palette = Color[];
 
+const colourBuffer = (col: Color, buff: TypedArray, offset: number) => {
+    buff[offset + 0] = col.r * 255;
+    buff[offset + 1] = col.g * 255;
+    buff[offset + 2] = col.b * 255;
+    buff[offset + 3] = 255;
+}
+
 export interface Picture {
     readonly xOffset: number;
     readonly yOffset: number;
@@ -24,24 +31,17 @@ export class FlatPicture implements Picture {
     toBuffer(buffer: TypedArray) {
         const size = this.width * this.height;
         for (let i = 0; i < size; i++) {
-            let col = this.palette[this.lump[i]];
-            buffer[i * 4 + 0] = col.r;
-            buffer[i * 4 + 1] = col.g;
-            buffer[i * 4 + 2] = col.b;
-            buffer[i * 4 + 3] = 255;
+            colourBuffer(this.palette[this.lump[i]], buffer, i * 4);
         }
     }
 
     toAtlasBuffer(buffer: TypedArray, width: number, ax: number, ay: number) {
         for (let x = 0; x < this.width; x++) {
             for (let y = 0; y < this.height; y++) {
-                let col = this.palette[this.lump[y * this.width + x]];
+                const col = this.palette[this.lump[y * this.width + x]];
                 // NB: we y-flip flat textures for the texture atlas (NOT wall textures though)
                 const n = (ay + (this.height - y - 1)) * width + x + ax;
-                buffer[n * 4 + 0] = col.r;
-                buffer[n * 4 + 1] = col.g;
-                buffer[n * 4 + 2] = col.b;
-                buffer[n * 4 + 3] = 255;
+                colourBuffer(col, buffer, n * 4);
             }
         }
     }
@@ -66,20 +66,14 @@ export class LumpPicture implements Picture {
     toAtlasBuffer(buffer: TypedArray, width: number, ax: number, ay: number) {
         this.pixels((col, x, y) => {
             let i = 4 * ((ay + y) * width + x + ax);
-            buffer[i + 0] = col.r;
-            buffer[i + 1] = col.g;
-            buffer[i + 2] = col.b;
-            buffer[i + 3] = 255;
+            colourBuffer(col, buffer, i);
         });
     }
 
     toBuffer(buffer: TypedArray): void {
         this.pixels((col, x, y) => {
             let i = 4 * (y * this.width + x);
-            buffer[i + 0] = col.r;
-            buffer[i + 1] = col.g;
-            buffer[i + 2] = col.b;
-            buffer[i + 3] = 255;
+            colourBuffer(col, buffer, i);
         });
     }
 
@@ -130,10 +124,7 @@ export class PatchPicture implements Picture {
                     return;
                 }
                 const idx = 4 * ((ty + ay) * awidth + tx + ax);
-                buff[idx + 0] = col.r;
-                buff[idx + 1] = col.g;
-                buff[idx + 2] = col.b;
-                buff[idx + 3] = 255;
+                colourBuffer(col, buff, idx);
             })
         }
     }
@@ -149,10 +140,7 @@ export class PatchPicture implements Picture {
                     return;
                 }
                 const idx = 4 * (ty * this.width + tx);
-                buff[idx + 0] = col.r;
-                buff[idx + 1] = col.g;
-                buff[idx + 2] = col.b;
-                buff[idx + 3] = 255;
+                colourBuffer(col, buff, idx);
             });
         }
     }

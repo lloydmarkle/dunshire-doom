@@ -1,5 +1,5 @@
 import { type Picture, type Palette, PatchPicture, LumpPicture, FlatPicture } from './picture.ts';
-import { Color } from 'three';
+import { Color, SRGBColorSpace } from 'three';
 import { dword, int16, lumpString, pnamesLump, textureLump, word, type Lump, type Texture, type WadFile } from './wadfile.ts';
 import { SoundIndex } from '../doom-things-info.ts';
 
@@ -98,9 +98,9 @@ export class DoomWad {
             for (let i = 0; i < 14; i++) {
                 const palette = [];
                 for (let j = 0; j < 256; j++) {
-                    const r = playpal.data[i * 768 + j * 3 + 0];
-                    const g = playpal.data[i * 768 + j * 3 + 1];
-                    const b = playpal.data[i * 768 + j * 3 + 2];
+                    const r = playpal.data[i * 768 + j * 3 + 0] / 255;
+                    const g = playpal.data[i * 768 + j * 3 + 1] / 255;
+                    const b = playpal.data[i * 768 + j * 3 + 2] / 255;
                     palette.push(new Color(r, g, b));
                 }
                 this.palettes.push(palette);

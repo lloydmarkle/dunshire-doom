@@ -1,14 +1,13 @@
 <script lang="ts">
     import { OrthographicCamera, ShaderMaterial, type Scene } from "three";
     import { HALF_PI, type MapRuntime, maxZ } from "../../doom";
-    import { buildLightMap } from "../R2/MapLighting";
-    import { onDestroy } from "svelte";
     import { T, useTask, useThrelte } from "@threlte/core";
-    import MapGeometry from "../R2/MapGeometry.svelte";
     import { useFBO } from "@threlte/extras";
     import { ShaderPass } from "three/examples/jsm/Addons";
     import { Pass } from "three/examples/jsm/postprocessing/Pass";
     import { expoIn } from "svelte/easing";
+    import { useDoomMap } from "../Map/Context.svelte";
+    import { buildMapGeometry } from "./GeometryBuilder";
 
     interface Props {
         map: MapRuntime;
@@ -16,12 +15,22 @@
     }
     let { map, pass = $bindable() }: Props = $props();
 
+    const { dataCache } = useDoomMap();
     const { renderer, renderStage } = useThrelte();
     const fbo = useFBO();
 
-    const lighting = buildLightMap(map);
-    onDestroy(lighting.dispose);
+    console.time('am-geo')
+    if (import.meta.hot) {
+        import.meta.hot.acceptExports('GeometryBuilder', m => {
+            dataCache.remove('automap');
+        });
+    }
+    const { geometry } = dataCache.fetch('automap',
+        () => buildMapGeometry(map),
+        geom => geom.dispose());
+    console.timeEnd('am-geo')
 
+    // probably need to have some anti-aliasing when zoomed way out
     const automapPass = new ShaderPass({
         uniforms: {
             tDiffuse: { value: null },
@@ -44,29 +53,24 @@
     pass = automapPass;
 
     const mat = new ShaderMaterial({
-        uniforms: {
-            'map': { value: null },
-            'time': { value: 1.0 },
-        },
+        uniforms: {},
         vertexShader: `
         #include <common>
-        varying vec3 vNormal;
-        varying vec2 vUv;
+        attribute ivec2 doomMap;
+        varying vec3 vColor;
         void main() {
-            vUv = uv;
-            vNormal = normal;
+            int c = doomMap.y;
+            vColor = vec3(
+                float((c >> 16) & 0xff),
+                float((c >> 8) & 0xff),
+                float((c >> 0) & 0xff)) / 255.0;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
         fragmentShader: `
         #include <common>
-        varying vec3 vNormal;
-        varying vec2 vUv;
+        varying vec3 vColor;
         void main() {
-            // float n = dot(vNormal, vec3(0.0, 0.0, 1.0));
-            // if (n < 0.0) {
-            //     discard;
-            // }
-            gl_FragColor = vec4(vNormal * .5 + .5, 1.0);
+            gl_FragColor = vec4(vColor, 1.0);
         }`,
     });
 
@@ -98,9 +102,10 @@
         far={2 * (maxZ + 1)}
         zoom={expoIn(zoom / 1000) * 10}
     />
+
     <T.AmbientLight color={'white'} intensity={4} />
-    <MapGeometry {map} {lighting}>
-        <T is={mat} attach="material" slot="material" />
-        <T is={mat} attach="material" slot="tmaterial" />
-    </MapGeometry>
+
+    <T.Mesh {geometry}>
+        <T is={mat} attach="material" />
+    </T.Mesh>
 </T.Scene>

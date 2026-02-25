@@ -130,11 +130,9 @@
     {receiveShadow}
     {castShadow}
 >
-    <slot name="material">
-        <T is={material} attach="material" />
-        <T is={depthMaterial} attach="customDepthMaterial" />
-        <T is={distanceMaterial} attach="customDistanceMaterial" />
-    </slot>
+    <T is={material} attach="material" />
+    <T is={depthMaterial} attach="customDepthMaterial" />
+    <T is={distanceMaterial} attach="customDistanceMaterial" />
     <Wireframe />
 </T.Mesh>
 
@@ -145,11 +143,9 @@
     {receiveShadow}
     {castShadow}
 >
-    <slot name="tmaterial">
-        <T is={tranMaterial.material} attach="material" />
-        <T is={tranMaterial.depthMaterial} attach="customDepthMaterial" />
-        <T is={tranMaterial.distanceMaterial} attach="customDistanceMaterial" />
-    </slot>
+    <T is={tranMaterial.material} attach="material" />
+    <T is={tranMaterial.depthMaterial} attach="customDepthMaterial" />
+    <T is={tranMaterial.distanceMaterial} attach="customDistanceMaterial" />
     <Wireframe />
 </T.Mesh>
 
