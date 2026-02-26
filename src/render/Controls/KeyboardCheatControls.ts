@@ -43,6 +43,8 @@ export const keyboardCheatControls: Action<HTMLElement, Game> = (node, game): Ac
             new CheatCode(game, 'idbeholdr', idbeholdRadiation),
             new CheatCode(game, 'idbeholda', idbeholdAllMap),
             new CheatCode(game, 'idbeholdl', idbeholdLiteAmp),
+            // automap cheats
+            new CheatCode(game, 'iddt', automapMode),
             // helpful debug cheats
             new CheatCode(game, 'fly', toggleFn(game.settings.freeFly, 'Free fly')),
             new CheatCode(game, 'inspect', toggleInspector(editor)),
@@ -199,4 +201,11 @@ export function idchoppers(game: Game) {
         }
         giveWeapon('chainsaw')(player, null);
     }
+}
+
+export let automapVisibilityOverride = 0;
+const automapMode = (game: Game) => {
+    automapVisibilityOverride =
+        automapVisibilityOverride === 0 ? 2 :
+        automapVisibilityOverride === 2 ? 3 : 0;
 }

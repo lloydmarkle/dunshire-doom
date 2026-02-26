@@ -1,6 +1,6 @@
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils';
-import { BufferAttribute, IntType, LinearSRGBColorSpace, PlaneGeometry, type BufferGeometry } from "three";
-import { HALF_PI, lineLength, MapRuntime, type Line, type LineDef, type Palette, type Sector, type Vertex } from "../../doom";
+import { Box3, BufferAttribute, Camera, Frustum, IntType, LinearSRGBColorSpace, Matrix4, PlaneGeometry, ShaderMaterial, Vector3, type BufferGeometry } from "three";
+import { HALF_PI, lineLength, MapData, MapRuntime, type Bounds, type Seg, signedLineDistance, type SubSector, type TreeNode, type Line, type LineDef, type Palette, type Sector, type Vertex } from "../../doom";
 
 const automapSecret = 0x0020;
 const automapHide = 0x0080;
@@ -127,15 +127,45 @@ export function buildMapGeometry(mapRuntime: MapRuntime) {
     mapUpdater = mapGeometryUpdater(mapRuntime.game.wad.palettes[0]);
     pendingUpdates.forEach(fn => fn(mapUpdater));
 
+    const material = new ShaderMaterial({
+        uniforms: {
+            visLevel: { value: 0 },
+        },
+        vertexShader: `
+        #include <common>
+        uniform int visLevel;
+        attribute ivec2 doomMap;
+        varying vec4 vColor;
+        void main() {
+            int vis = doomMap.x - visLevel;
+            if (vis > 0) {
+                int c = vis > 1 ? doomMap.y : 0x404040;
+                vColor = vec4(
+                    float((c >> 16) & 0xff),
+                    float((c >> 8) & 0xff),
+                    float((c >> 0) & 0xff), 255.0) / 255.0;
+            } else {
+                vColor = vec4(0.0);
+            }
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+        fragmentShader: `
+        varying vec4 vColor;
+        void main() {
+            gl_FragColor = vColor;
+        }`,
+    });
+    disposables.push(() => material.dispose());
+
     const dispose = () => disposables.forEach(fn => fn());
-    return { geometry, dispose };
+    return { geometry, material, dispose };
 }
 
 type MapGeometryUpdater = ReturnType<typeof mapGeometryUpdater>;
 type MapUpdater = (m: MapGeometryUpdater) => void;
 function mapGeometryUpdater(palette: Palette) {
     const updateWallColour = (info: GeoInfo, ld: LineDef) => {
-        // also 112 for found secrets? Game state doesn't currently track that anyway
+        // also palette[112] for found secrets? Game state doesn't currently track that anyway
         const colour =
             (ld.flags & automapSecret) ? palette[176] :
             (ld.left && ld.left.sector.zFloor === ld.left.sector.zCeil) ? palette[209] :
@@ -147,7 +177,8 @@ function mapGeometryUpdater(palette: Palette) {
 
         let end = (info.vertexCount + info.vertexOffset) * 2;
         for (let i = info.vertexOffset * 2; i < end; i += 2) {
-            info.geom.attributes.doomMap.array[i + 0] = (ld.flags & automapShow) ? 1 : 0;
+            // visibility: 2 means visible, 0 not visible. (1 is used for computer map walls and is computed in the shader)
+            info.geom.attributes.doomMap.array[i + 0] = (ld.flags & automapShow) ? 2 : 0;
             info.geom.attributes.doomMap.array[i + 1] = colour.getHex(LinearSRGBColorSpace);
         }
         info.geom.attributes.doomMap.needsUpdate = true;

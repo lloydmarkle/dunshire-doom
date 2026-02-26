@@ -11,7 +11,7 @@
     let angle = $state(0);
 </script>
 <script lang="ts">
-    import { OrthographicCamera, ShaderMaterial, Vector3, type Scene } from "three";
+    import { OrthographicCamera, PerspectiveCamera, Vector3, type Scene } from "three";
     import { HALF_PI, type MapRuntime, maxZ } from "../../doom";
     import { T, useTask, useThrelte } from "@threlte/core";
     import { useFBO } from "@threlte/extras";
@@ -21,6 +21,7 @@
     import { useDoomMap } from "../Map/Context.svelte";
     import { buildMapGeometry } from "./GeometryBuilder";
     import { useAppContext, useDoom, type KeyMap } from "../DoomContext";
+    import { automapVisibilityOverride } from "../Controls/KeyboardCheatControls";
 
     interface Props {
         map: MapRuntime;
@@ -48,7 +49,7 @@
             dataCache.remove('automap');
         });
     }
-    const { geometry } = dataCache.fetch('automap',
+    const { geometry, material } = dataCache.fetch('automap',
         () => buildMapGeometry(map),
         geom => geom.dispose());
     console.timeEnd('am-geo')
@@ -76,27 +77,6 @@
         }`,
     });
 
-    const mat = new ShaderMaterial({
-        uniforms: {},
-        vertexShader: `
-        #include <common>
-        attribute ivec2 doomMap;
-        varying vec4 vColor;
-        void main() {
-            int c = doomMap.y;
-            vColor = vec4(
-                float((c >> 16) & 0xff),
-                float((c >> 8) & 0xff),
-                float((c >> 0) & 0xff), 255.0) / 255.0;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }`,
-        fragmentShader: `
-        varying vec4 vColor;
-        void main() {
-            gl_FragColor = vColor;
-        }`,
-    });
-
     let screenZoom = $derived(expoIn(zoom / 1000) * 10);
     let scene = $state<Scene>();
     let cam = $state<OrthographicCamera>();
@@ -117,8 +97,10 @@
         zoom = Math.max(200, Math.min(1000, zoom + map.game.input.aim.z + input.z * move * screenZoom));
         map.game.input.aim.setZ(0);
 
+        material.uniforms.visLevel.value = -automapVisibilityOverride || (map.player.inventory.val.items.computerMap ? -1 : 0);
+
+        angle = rotateMode ? map.player.direction - HALF_PI : 0;
         if (followMode) {
-            angle = rotateMode ? map.player.direction - HALF_PI : 0;
             mapOffset.x = map.player.position.x;
             mapOffset.y = map.player.position.y;
         }
@@ -217,7 +199,5 @@
 
     <T.AmbientLight color={'white'} intensity={4} />
 
-    <T.Mesh {geometry}>
-        <T is={mat} attach="material" />
-    </T.Mesh>
+    <T.Mesh {geometry} {material} />
 </T.Scene>
