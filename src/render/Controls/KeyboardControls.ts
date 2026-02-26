@@ -5,6 +5,7 @@ import type { KeyMap } from '../DoomContext';
 interface Params {
     input: ControllerInput;
     keymap: KeyMap;
+    showAutomap: boolean;
 }
 
 export const keyboardControls: Action<HTMLElement, Params> =
@@ -25,12 +26,21 @@ export const keyboardControls: Action<HTMLElement, Params> =
         's': 'slow',
     }
     type KeyFunctions = keyof KeyMap;
-    const buildKeyMap = (km: KeyMap) =>
-        Object.entries(km).reduce((map, k) => {
-            k[1].forEach(key => map[key] = k[0] as KeyFunctions);
+    const buildKeyMap = (params: Params) => {
+        // if automap is showing then ignore any keypresses that should go to the automap
+        // there is probably a much better way to do this...
+        const automapKeys = !params.showAutomap ? []
+            : Object.entries(params.keymap).filter(e => e[0].startsWith('automap')).map(e => e[1]).flat();
+        return Object.entries(params.keymap).reduce((map, k) => {
+            if (k[0].startsWith('automap')) {
+                // automap keys are handled elsewhere
+                return map;
+            }
+            k[1].filter(e => !automapKeys.includes(e)).forEach(key => map[key] = k[0] as KeyFunctions);
             return map;
         }, {} as { [key: string]: KeyFunctions });
-    let keyMapping = buildKeyMap(params.keymap);
+    };
+    let keyMapping = buildKeyMap(params);
 
     const moveKeys = {
         left: 0,
@@ -53,7 +63,7 @@ export const keyboardControls: Action<HTMLElement, Params> =
     doc.addEventListener('keyup', keyup);
     const update = (params: Params) => {
         input = params.input;
-        keyMapping = buildKeyMap(params.keymap);
+        keyMapping = buildKeyMap(params);
     };
     const destroy = () => {
         doc.removeEventListener('keydown', keydown);
@@ -67,6 +77,7 @@ export const keyboardControls: Action<HTMLElement, Params> =
             // on firefox, slash opens up a quick find and we don't want that during gameplay
             ev.preventDefault();
         }
+
         if (!fn) {
             return;
         } else if (fn[0] === 'm') {

@@ -7,7 +7,8 @@
 
     $: keyMapping = buildKeymap($keymap, $alwaysRun);
     $: groups = keyMapping.map(e => e.group).filter((e, i, arr) => arr.indexOf(e) === i);
-    $: conflicts = updateConflicts(keyMapping);
+    $: gameConflicts = updateConflicts(keyMapping.filter(e => e.group !== 'Automap'));
+    $: automapConflicts = updateConflicts(keyMapping.filter(e => e.group === 'Automap'));
 
     let remapping = false;
     const remap = (mappedKey: typeof keyMapping[0], index: number) => (ev: Event) => {
@@ -63,6 +64,18 @@
             { name: 'Rocket launcher', group: 'Weapons', keys: cfg['w5'] },
             { name: 'Plasma rifle', group: 'Weapons', keys: cfg['w6'] },
             { name: 'BFG 9000', group: 'Weapons', keys: cfg['w7'] },
+
+            { name: 'Show map', group: 'Automap', keys: cfg['automap-toggle'] },
+            { name: 'Toggle follow', group: 'Automap', keys: cfg['automap-follow'] },
+            { name: 'Place marker', group: 'Automap', keys: cfg['automap-marker'] },
+            { name: 'Clear markers', group: 'Automap', keys: cfg['automap-clear'] },
+            { name: 'Overlay strength', group: 'Automap', keys: cfg['automap-overlay'] },
+            { name: 'Up', group: 'Automap', keys: cfg['automap-up'] },
+            { name: 'Down', group: 'Automap', keys: cfg['automap-down'] },
+            { name: 'Left', group: 'Automap', keys: cfg['automap-left'] },
+            { name: 'Right', group: 'Automap', keys: cfg['automap-right'] },
+            { name: 'Zoom in', group: 'Automap', keys: cfg['automap-zoom-in'] },
+            { name: 'Zoom out', group: 'Automap', keys: cfg['automap-zoom-out'] },
         ];
     }
 
@@ -73,7 +86,7 @@
             values.push(km);
             map.set(key, values);
         }));
-        return Array.from(map.entries()).filter(e => e[1].length > 1).map(e => e[0]);
+        return Array.from(map.entries()).filter(e => e[0] && e[1].length > 1).map(e => e[0]);
     }
 
     // mapping keys turned out to be a lot more complicated than I assumed because of keyboard layouts.
@@ -97,7 +110,7 @@
 </script>
 
 <div class="sticky top-0 z-20 p-2">
-    {#if conflicts.length}
+    {#if gameConflicts.length}
     <div transition:fly={{ y: '-100%' }} class="alert alert-error absolute">Key map conflicts</div>
     {/if}
     {#if remapping}
@@ -110,7 +123,7 @@
 
 <ul
     class="menu"
-    class:shift-down={conflicts.length}
+    class:shift-down={gameConflicts.length}
 >
     <li><button class="btn btn-accent" on:click={resetDefaults}>Restore defaults</button></li>
 
@@ -148,6 +161,7 @@
         <span class="w-24">Alternate</span>
     </div>
     {#each groups as group}
+        {@const groupConflicts = group === 'Automap' ? automapConflicts : gameConflicts}
         <div class="divider sticky my-2 z-10 top-6 bg-base-100">{group}</div>
         <!-- a hack... do we really want this setting in two places? -->
         {#if group === 'Additional movement'}
@@ -166,7 +180,7 @@
                     {#each { length: 2 } as _, i }
                         <button
                             class="btn w-24"
-                            class:btn-primary={conflicts.includes(key.keys[i])}
+                            class:btn-primary={groupConflicts.includes(key.keys[i])}
                             on:click={remap(key, i)}
                         >
                             <kbd class:kbd={key.keys[i]} class="bg-transparent pointer-events-none">{keyName(key.keys[i])}</kbd>
@@ -176,8 +190,6 @@
             </li>
         {/each}
     {/each}
-    <div class="divider sticky my-2 z-10 top-6 bg-base-100">Automap</div>
-    <div class="text-sm p-2 rounded-box bg-base-300">TODO...</div>
 </ul>
 
 <style>

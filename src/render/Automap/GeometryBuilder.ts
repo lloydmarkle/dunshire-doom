@@ -1,5 +1,5 @@
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils';
-import { BufferAttribute, IntType, LinearSRGBColorSpace, PlaneGeometry, SRGBColorSpace, type BufferGeometry } from "three";
+import { BufferAttribute, IntType, LinearSRGBColorSpace, PlaneGeometry, type BufferGeometry } from "three";
 import { HALF_PI, lineLength, MapRuntime, type Line, type LineDef, type Palette, type Sector, type Vertex } from "../../doom";
 
 const automapSecret = 0x0020;

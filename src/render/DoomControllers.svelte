@@ -9,7 +9,7 @@
 
     export let paused: boolean;
 
-    const { game } = useDoom();
+    const { game, showAutomap } = useDoom();
     const { settings, pointerLock } = useAppContext();
     const { cameraMode, keymap, mouseSensitivity, mouseInvertY, mouseSwitchLeftRightButtons, hudStyle } = settings;
     const touchDevice = matchMedia('(hover: none)').matches;
@@ -19,7 +19,7 @@
 </script>
 
 {#if !paused || $cameraMode === 'svg'}
-<div use:keyboardControls={{ input: game.input, keymap: $keymap }}></div>
+<div use:keyboardControls={{ input: game.input, showAutomap: $showAutomap, keymap: $keymap }}></div>
 <div use:keyboardCheatControls={game}></div>
 {/if}
 {#if $isPointerLocked && !touchDevice}

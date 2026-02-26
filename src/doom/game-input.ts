@@ -88,7 +88,7 @@ export class GameInput {
             this.player.attacking = this.input.attack;
             this.handledUsePress = this.input.use;
             if (canRestart) {
-                // clear input received from after dying
+                // clear input received after dying
                 this.input.aim.set(0, 0, 0);
                 this.input.weaponIndex = -1;
                 this.input.weaponKeyNum = 0;

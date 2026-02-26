@@ -32,6 +32,7 @@ export const createDefaultSettings = () => {
         mouseInvertY: writable(false),
         mouseSwitchLeftRightButtons: writable(false),
         keymap: store({
+            // movement
             'mf': ['KeyW', 'ArrowUp'],
             'mb': ['KeyS', 'ArrowDown'],
             'ml': ['KeyA', 'ArrowLeft'],
@@ -43,6 +44,7 @@ export const createDefaultSettings = () => {
             'a': ['KeyQ'],
             'r': ['ShiftLeft', 'ShiftRight'],
             's': ['AltLeft', 'AltRight'],
+            // weapon switch
             'w1': ['Digit1', 'Numpad1'],
             'w2': ['Digit2', 'Numpad2'],
             'w3': ['Digit3', 'Numpad3'],
@@ -50,6 +52,19 @@ export const createDefaultSettings = () => {
             'w5': ['Digit5', 'Numpad5'],
             'w6': ['Digit6', 'Numpad6'],
             'w7': ['Digit7', 'Numpad7'],
+            // automap
+            'automap-toggle': ['Tab'],
+            'automap-follow': ['KeyF'],
+            'automap-marker': ['KeyM'],
+            'automap-clear': ['KeyC'],
+            'automap-overlay': ['KeyO'],
+            'automap-rotate': ['KeyR'],
+            'automap-up': ['ArrowUp'],
+            'automap-down': ['ArrowDown'],
+            'automap-left': ['ArrowLeft'],
+            'automap-right': ['ArrowRight'],
+            'automap-zoom-in': ['KeyEqual'],
+            'automap-zoom-out': ['KeyMinus'],
         }),
     };
     const touchControlSettings = {
@@ -116,7 +131,10 @@ export const createAppContext = () => {
             const prefs = JSON.parse(localStorage.getItem('doom-prefs'));
             Object.keys(settings).filter(k => prefs[k] !== undefined)
                 .forEach(k => {
-                    if (typeof settings[k] === 'object') {
+                    if (k === 'keymap') {
+                        // we need to merge keymap during upgrade. Other properties may need this someday but for now, it's only keymap
+                        settings[k].set({ ...settings[k].initial, ...prefs[k] });
+                    } else if (typeof settings[k] === 'object') {
                         settings[k].set(prefs[k]);
                     } else {
                         settings[k] = prefs[k]
@@ -211,7 +229,7 @@ export const createAppContext = () => {
 export const createGameContext = (game: Game, viewSize: Store<{ width: number; height: number }>) => {
     const textures = new MapTextures(game.wad);
     const wad = game.wad;
-    return { game, wad, textures, viewSize };
+    return { game, wad, textures, viewSize, showAutomap: store(false) };
 }
 
 export const useAppContext = (): ReturnType<typeof createAppContext> => getContext('doom-app-context');

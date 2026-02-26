@@ -1,9 +1,10 @@
 <script lang="ts" module>
-    const alphaLevels = [.2, .6, 1];
+    const alphaLevels = [.3, .6, 1];
 
     // store all these values the module so they persist for the duration of the session.
     let alphaIndex = 1;
     let followMode = $state(true);
+    let rotateMode = $state(true);
     // reset these values when map changes
     let zoom = $state(500);
     let mapOffset = $state(new Vector3());
@@ -19,6 +20,7 @@
     import { expoIn } from "svelte/easing";
     import { useDoomMap } from "../Map/Context.svelte";
     import { buildMapGeometry } from "./GeometryBuilder";
+    import { useAppContext, useDoom, type KeyMap } from "../DoomContext";
 
     interface Props {
         map: MapRuntime;
@@ -34,6 +36,8 @@
         }
     });
 
+    const { keymap } = useAppContext().settings;
+    const { showAutomap } = useDoom();
     const { dataCache } = useDoomMap();
     const { renderer, renderStage } = useThrelte();
     const fbo = useFBO();
@@ -71,7 +75,6 @@
             gl_FragColor = mix(texture2D(tDiffuse, vUv), texture2D(tBlend, vUv), tLevel);
         }`,
     });
-    pass = automapPass;
 
     const mat = new ShaderMaterial({
         uniforms: {},
@@ -98,18 +101,24 @@
     let scene = $state<Scene>();
     let cam = $state<OrthographicCamera>();
     useTask(delta => {
+        if (!$showAutomap) {
+            pass = null;
+            return;
+        }
+        pass = automapPass;
         processKeyboardInput();
+
         const move = 600 * (input.shift ? 5 : 1) * delta / screenZoom;
         mapOffset.x += Math.cos(angle) * move * input.x
             + Math.cos(angle - HALF_PI) * move * input.y;
         mapOffset.y += Math.sin(angle) * move * input.x
             + Math.sin(angle - HALF_PI) * move * input.y;
 
-        zoom = Math.max(200, Math.min(1000, zoom + map.game.input.aim.z));
+        zoom = Math.max(200, Math.min(1000, zoom + map.game.input.aim.z + input.z * move * screenZoom));
         map.game.input.aim.setZ(0);
 
         if (followMode) {
-            angle = map.player.direction - HALF_PI;
+            angle = rotateMode ? map.player.direction - HALF_PI : 0;
             mapOffset.x = map.player.position.x;
             mapOffset.y = map.player.position.y;
         }
@@ -123,54 +132,73 @@
         automapPass.uniforms.tBlend.value = fbo.texture;
     }, { stage: renderStage, before: 'doom-render' });
 
-    const input = { x: 0, y: 0, shift: false };
-    const keyMap = {
-        'ArrowLeft': () => input.x = -1,
-        'KeyJ': () => input.x = -1,
-        'ArrowRight': () => input.x = 1,
-        'KeyL': () => input.x = 1,
-        'ArrowUp': () => input.y = -1,
-        'KeyI': () => input.y = -1,
-        'ArrowDown': () => input.y = 1,
-        'KeyK': () => input.y = 1,
-        'ShiftLeft': () => input.shift = true,
-        'ShiftRight': () => input.shift = true,
-    };
-    const keyState: { [code: string]: boolean } = {};
-    const processKeyboardInput = () => {
-        input.x = input.y = 0;
-        input.shift = false;
-        Object.entries(keyState).forEach(([code, pressed]) => {
-            if (pressed) {
-                keyMap[code]();
+    const buildKeyMap = (km: Partial<KeyMap>, keyFn: any) =>
+        Object.entries(km).reduce((map, k) => {
+            if (k[0] in keyFn) {
+                k[1].forEach(key => map[key] = keyFn[k[0]]);
             }
-        })
-    }
+            return map;
+        }, {} as { [key: string]: () => void });
 
-    const keydown = (ev: KeyboardEvent) => {
-        const lkey = ev.key.toLowerCase();
-        if (lkey === 'f') {
+    const activeKeyMap = $derived(buildKeyMap($keymap, {
+        // TODO: map markers
+        'automap-marker': () => {},
+        'automap-clear': () => {},
+
+        'automap-toggle': () => $showAutomap = !$showAutomap,
+        'automap-follow': () => {
             followMode = !followMode;
             if (followMode) {
                 mapOffset.set(map.player.position.x, map.player.position.y, 0);
             }
             map.player.hudMessage.set(`Follow mode ${followMode ? 'on' : 'off'}`);
-            return;
-        }
-        if (lkey === 'o') {
+        },
+        'automap-overlay': () => {
             alphaIndex = (alphaIndex + 1) % alphaLevels.length;
             automapPass.uniforms.tLevel.value = alphaLevels[alphaIndex];
-        }
+        },
+        'automap-rotate': () => {
+            rotateMode = !rotateMode;
+            map.player.hudMessage.set(`Rotate mode ${rotateMode ? 'on' : 'off'}`);
+        },
+    }));
+    const nonActiveKeyMap = $derived(buildKeyMap($keymap, { 'automap-toggle': () => $showAutomap = !$showAutomap }));
+    const keyMap = $derived($showAutomap ? activeKeyMap : nonActiveKeyMap);
 
+    const input = { x: 0, y: 0, z: 0, shift: false };
+    const holdKeyMap = $derived(buildKeyMap($keymap, {
+        'automap-up': () => input.y = -1,
+        'automap-down': () => input.y = 1,
+        'automap-left': () => input.x = -1,
+        'automap-right': () => input.x = 1,
+        'automap-zoom-in': () => input.z = 1,
+        'automap-zoom-out': () => input.z = -1,
+        'r': () => input.shift = true,
+    }));
+
+    const keyState: { [code: string]: boolean } = {};
+    const processKeyboardInput = () => {
+        input.x = input.y = input.z = 0;
+        input.shift = false;
+        Object.entries(keyState).forEach(([code, pressed]) =>
+            pressed && holdKeyMap[code]());
+    }
+
+    const preventDefault = (ev: KeyboardEvent) =>
+        !ev.metaKey && !ev.ctrlKey && ev.preventDefault();
+    const keydown = (ev: KeyboardEvent) => {
         if (ev.code in keyMap) {
+            keyMap[ev.code]();
+            preventDefault(ev);
+        }
+        if ($showAutomap && ev.code in holdKeyMap) {
             keyState[ev.code] = true;
-            ev.preventDefault();
+            preventDefault(ev);
         }
     };
     const keyup = (ev: KeyboardEvent) => {
-        if (ev.code in keyMap) {
+        if (ev.code in holdKeyMap) {
             keyState[ev.code] = false;
-            ev.preventDefault();
         }
     };
 </script>

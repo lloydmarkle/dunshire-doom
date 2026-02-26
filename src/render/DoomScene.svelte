@@ -41,10 +41,7 @@
     $: cPass.uniforms.damageCount.value = $damageCount;
     $: cPass.uniforms.bonusCount.value = $bonusCount;
 
-    let showAutomap = false;
     let automapPass: Pass;
-    $: if (!showAutomap) automapPass = null;
-
     let hudScene: Scene;
     // Using a shader pass requires a bit more work now with threlte6
     // https://threlte.xyz/docs/learn/advanced/migration-guide#usethrelteroot-has-been-removed
@@ -130,18 +127,9 @@
     });
 </script>
 
-<svelte:window on:keydown={ev => {
-    if (ev.code === 'Tab') {
-        showAutomap = !showAutomap
-        ev.preventDefault();
-    }
-}} />
-
 <Stats />
 
-{#if showAutomap}
 <Automap {map} bind:pass={automapPass} />
-{/if}
 
 {#if $renderMode === 'r2'}
     <R2 {map} {spriteSheet} />
