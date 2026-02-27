@@ -1,5 +1,6 @@
 import type { LineDef, Seg, SubSector, TreeNode } from "../map-data";
 import { lineFromVertexes, type Bounds, type Line, type Vertex } from "../math";
+import { readBounds } from "./bsp-data";
 import { dword, int16, word, type Lump } from "./wadfile";
 
 // Honestly very similar to vanilla bsp but different enough that it felt better
@@ -77,10 +78,13 @@ function bspNodesLump(lump: Lump, vertexes: Vertex[], subsectors: SubSector[]) {
         let y = int16(word(lump.data, offset)); offset += 2;
         let dx = int16(word(lump.data, offset)); offset += 2;
         let dy = int16(word(lump.data, offset)); offset += 2;
+        let boundsRight = readBounds(lump.data, offset);
+        let boundsLeft = readBounds(lump.data, 8 + offset);
         offset += 4 * 2 * 2 // skip bounds left and right
         const childRight: any = dword(lump.data, offset); offset += 4;
         const childLeft: any = dword(lump.data, offset); offset += 4;
         nodes[i] = {
+            boundsRight, boundsLeft,
             childRight, childLeft,
             x, y,
             dx, dy,

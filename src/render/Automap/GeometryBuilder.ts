@@ -123,8 +123,11 @@ export function buildMapGeometry(mapRuntime: MapRuntime) {
 
     mapRuntime.data.sectors.forEach(sector => updateSectorZ(sector));
 
+    const visibleLines = new Set<number>();
+    const clipper = buildClipper(mapRuntime.data, visibleLines, updateLinedef);
+
     const geometry = mapBuilder.build();
-    mapUpdater = mapGeometryUpdater(mapRuntime.game.wad.palettes[0]);
+    mapUpdater = mapGeometryUpdater(mapRuntime.game.wad.palettes[0], visibleLines);
     pendingUpdates.forEach(fn => fn(mapUpdater));
 
     const material = new ShaderMaterial({
@@ -158,12 +161,12 @@ export function buildMapGeometry(mapRuntime: MapRuntime) {
     disposables.push(() => material.dispose());
 
     const dispose = () => disposables.forEach(fn => fn());
-    return { geometry, material, dispose };
+    return { geometry, material, clipper, dispose };
 }
 
 type MapGeometryUpdater = ReturnType<typeof mapGeometryUpdater>;
 type MapUpdater = (m: MapGeometryUpdater) => void;
-function mapGeometryUpdater(palette: Palette) {
+function mapGeometryUpdater(palette: Palette, visibleLines: Set<number>) {
     const updateWallColour = (info: GeoInfo, ld: LineDef) => {
         // also palette[112] for found secrets? Game state doesn't currently track that anyway
         const colour =
@@ -175,13 +178,187 @@ function mapGeometryUpdater(palette: Palette) {
             (ld.left.sector.zCeil !== ld.right.sector.zCeil) ? palette[231] :
             palette[96];
 
+        // visibility: 2 means visible, 0 not visible. (1 is used for computer map walls and is computed in the shader)
+        const visible = (ld.flags & automapShow) || visibleLines.has(ld.num) ? 2 : 0;
         let end = (info.vertexCount + info.vertexOffset) * 2;
         for (let i = info.vertexOffset * 2; i < end; i += 2) {
-            // visibility: 2 means visible, 0 not visible. (1 is used for computer map walls and is computed in the shader)
-            info.geom.attributes.doomMap.array[i + 0] = (ld.flags & automapShow) ? 2 : 0;
+            info.geom.attributes.doomMap.array[i + 0] = visible;
             info.geom.attributes.doomMap.array[i + 1] = colour.getHex(LinearSRGBColorSpace);
         }
         info.geom.attributes.doomMap.needsUpdate = true;
     };
     return { updateWallColour };
+}
+
+function buildClipper(map: MapData, visibleLines: Set<number>, fn: (line: LineDef) => void) {
+    const posts: { start: number, end: number }[] = [];
+    for (let i = 0; i < 48; i++) {
+        posts.push({ start: 0, end: 0 });
+    }
+
+    const bbox = new Box3();
+    const box3FromSeg = (seg: Seg) => {
+        bbox.min.set(Math.min(seg.x, seg.x + seg.dx), Math.min(seg.y, seg.y + seg.dy), -1);
+        bbox.max.set(Math.max(seg.x, seg.x + seg.dx), Math.max(seg.y, seg.y + seg.dy), 1);
+        return bbox;
+    };
+    const box3FromNode = (bounds: Bounds) => {
+        bbox.min.set(bounds.left, bounds.top, -1);
+        bbox.max.set(bounds.right, bounds.bottom, 1);
+        return bbox;
+    };
+
+    const v1 = new Vector3();
+    const v2 = new Vector3();
+    const screenProjection = new Matrix4();
+    const frustum = new Frustum();
+    return (camera: Camera) => {
+        // Like R_RenderBSPNode in r_bsp.c
+        screenProjection.identity().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        frustum.setFromProjectionMatrix(screenProjection);
+
+        // wall clipping
+        let endPost = 2;
+        posts[0].start = -Infinity;
+        posts[0].end = -1;
+        posts[1].start = 1;
+        posts[1].end = Infinity;
+        walkBspTree(map.nodes[map.nodes.length - 1]);
+
+        function clipWall(seg: Seg) {
+            if (endPost === 1) {
+                return false; // view is full
+            }
+            if (!frustum.intersectsBox(box3FromSeg(seg))) {
+                return false; // not visible
+            }
+
+            let first = v1.set(seg.x, seg.y, 0).applyMatrix4(screenProjection).x;
+            let last = v2.set(seg.x + seg.dx, seg.y + seg.dy, 0).applyMatrix4(screenProjection).x;
+            if (last < first && seg.direction > 0) {
+                // the back side of a line needs to be reversed
+                let swap = last;
+                last = first;
+                first = swap;
+            }
+
+            if (last < first) {
+                // kind of a hack. For seg endpoints that are off the screen and actually behind the camera (due to
+                // the angle of the wall and angle of the camera), then we still want to clip those so adjust the ends
+                // We use z > 1 to indicate the vertex is behind the camera
+                if (v2.z > 1) last = 1;
+                if (v1.z > 1) first = -1;
+                // if we still don't have a good ordering, the wall must be facing away from the camera so ignore it
+                if (last < first) {
+                    return false;
+                }
+            }
+
+            const isWindow = seg.linedef.left && (
+                Math.min(seg.linedef.left.sector.zCeil, seg.linedef.right.sector.zCeil)
+                - Math.max(seg.linedef.left.sector.zFloor, seg.linedef.right.sector.zFloor) > 0);
+            if (isWindow) {
+                return clipWindow(first, last);
+            }
+            return clipWallEnds(first, last);
+        }
+
+        function clipWallEnds(start: number, end: number) {
+            // See R_ClipSolidWallSegment from r_bsp.c
+            let idx = 0;
+            while (start > posts[idx].end) {
+                idx += 1;
+            }
+
+            let startVisible = start < posts[idx].start;
+            if (startVisible) {
+                if (end < posts[idx].start) {
+                    // wall is completely visible so insert new post
+                    let newPost = endPost;
+                    endPost += 1;
+
+                    while (newPost !== idx) {
+                        posts[newPost].start = posts[newPost - 1].start;
+                        posts[newPost].end = posts[newPost - 1].end;
+                        newPost -= 1;
+                    }
+                    posts[newPost].start = start;
+                    posts[newPost].end = end;
+                    return true;
+                }
+
+                posts[idx].start = start;
+            }
+            // wall end is before post end so no need to change posts
+            if (end <= posts[idx].end) {
+                return startVisible;
+            }
+
+            let adjustEnd = true;
+            let nextPost = idx;
+            while (end >= posts[nextPost + 1].start) {
+                // a wall fragment between posts
+                nextPost += 1;
+                if (end <= posts[nextPost].end) {
+                    // wall is contained in next post, adjust the post size
+                    posts[idx].end = posts[nextPost].end;
+                    adjustEnd = false;
+                    break;
+                }
+            }
+            if (adjustEnd) {
+                posts[idx].end = end;
+            }
+
+            // post extended past the end of one post
+            if (nextPost === idx) {
+                return true;
+            }
+            while (nextPost++ !== endPost) {
+                // remove post
+                idx += 1;
+                posts[idx].start = posts[nextPost].start;
+                posts[idx].end = posts[nextPost].end;
+            }
+            endPost = idx;
+            return true;
+        }
+
+        function clipWindow(start: number, end: number) {
+            // Like R_ClipPassWallSegment from r_bsp.c which is similar to clipWallEnds but it doesn't update clip posts
+            let idx = 0;
+            while (start > posts[idx].end) {
+                idx += 1;
+            }
+            return start < posts[idx].start || end > posts[idx].end;
+        }
+
+        function walkBspTree(node: TreeNode | SubSector) {
+            if (endPost === 1) {
+                return;
+            }
+            if ('segs' in node) {
+                for (const seg of node.segs) {
+                    if (clipWall(seg)) {
+                        visibleLines.add(seg.linedef.num);
+                        fn(seg.linedef);
+                    }
+                }
+                return;
+            }
+
+            const side = signedLineDistance(node, camera.position);
+            if (side <= 0) {
+                walkBspTree(node.childLeft);
+                if (frustum.intersectsBox(box3FromNode(node.boundsRight))) {
+                    walkBspTree(node.childRight);
+                }
+            } else {
+                walkBspTree(node.childRight);
+                if (frustum.intersectsBox(box3FromNode(node.boundsLeft))) {
+                    walkBspTree(node.childLeft);
+                }
+            }
+        }
+    }
 }

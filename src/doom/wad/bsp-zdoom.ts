@@ -1,6 +1,6 @@
 import type { SubSector, TreeNode, LineDef, Seg } from "../map-data";
 import { lineFromVertexes, type Line, type Vertex } from "../math";
-import { _invalidBounds, type BSPData } from "./bsp-data";
+import { _invalidBounds, readBounds, type BSPData } from "./bsp-data";
 import { dword, int16, word, type Lump } from "./wadfile";
 
 const fixed = (buff: Uint8Array, offset: number) => dword(buff, offset) / 65536.0;
@@ -69,10 +69,13 @@ export function readBspData(mapLumps: Lump[], vertexes: Vertex[], linedefs: Line
         let y = int16(word(buff, offset)); offset += 2;
         let dx = int16(word(buff, offset)); offset += 2;
         let dy = int16(word(buff, offset)); offset += 2;
+        let boundsRight = readBounds(buff, offset);
+        let boundsLeft = readBounds(buff, 8 + offset);
         offset += 4 * 2 * 2; // skip bounding box
         const childRight: any = dword(buff, offset); offset += 4;
         const childLeft: any = dword(buff, offset); offset += 4;
         nodes[i] = {
+            boundsRight, boundsLeft,
             childRight, childLeft,
             x, y,
             dx, dy,

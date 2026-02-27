@@ -563,7 +563,9 @@ export interface SubSector {
 
 export interface TreeNode extends Line {
     childRight: TreeNode | SubSector;
+    boundsRight: Bounds;
     childLeft: TreeNode | SubSector;
+    boundsLeft: Bounds;
 }
 
 interface BaseTraceHit {

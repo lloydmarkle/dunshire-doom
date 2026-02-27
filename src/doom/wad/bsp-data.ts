@@ -83,9 +83,12 @@ function bspNodesLump(lump: Lump, subsectors: SubSector[]) {
         let y = int16(word(lump.data, 2 + i * len));
         let dx = int16(word(lump.data, 4 + i * len));
         let dy = int16(word(lump.data, 6 + i * len));
+        let boundsRight = readBounds(lump.data, 8 + i * len);
+        let boundsLeft = readBounds(lump.data, 16 + i * len);
         const childRight: any = word(lump.data, 24 + i * len);
         const childLeft: any = word(lump.data, 26 + i * len);
         nodes[i] = {
+            boundsRight, boundsLeft,
             childRight, childLeft,
             x, y,
             dx, dy,
@@ -99,6 +102,13 @@ function bspNodesLump(lump: Lump, subsectors: SubSector[]) {
 
     return nodes;
 }
+
+export const readBounds = (buffer: Uint8Array, offset: number): Bounds => ({
+    bottom: int16(word(buffer, 0 + offset)),
+    top: int16(word(buffer, 2 + offset)),
+    left: int16(word(buffer, 4 + offset)),
+    right: int16(word(buffer, 6 + offset)),
+});
 
 function assignChild(child: TreeNode | SubSector, nodes: TreeNode[], ssector: SubSector[]) {
     let idx = (child as any) as number;

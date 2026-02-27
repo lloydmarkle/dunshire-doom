@@ -37,7 +37,8 @@
         }
     });
 
-    const { keymap } = useAppContext().settings;
+    const tickN = $derived(map.game.time.tickN);
+    const { keymap, fov } = useAppContext().settings;
     const { showAutomap } = useDoom();
     const { dataCache } = useDoomMap();
     const { renderer, renderStage } = useThrelte();
@@ -49,7 +50,7 @@
             dataCache.remove('automap');
         });
     }
-    const { geometry, material } = dataCache.fetch('automap',
+    const { geometry, material, clipper } = dataCache.fetch('automap',
         () => buildMapGeometry(map),
         geom => geom.dispose());
     console.timeEnd('am-geo')
@@ -76,6 +77,22 @@
             gl_FragColor = mix(texture2D(tDiffuse, vUv), texture2D(tBlend, vUv), tLevel);
         }`,
     });
+
+    const clipCam = $derived.by(() => {
+        const cam = new PerspectiveCamera($fov, 1, .01, 100_000);
+        cam.rotation.x = HALF_PI;
+        cam.rotation.order = 'ZXY';
+        return cam;
+    });
+    $effect(() => {
+        // only update the map periodically because (at least for me), it's kind of expensive on large maps
+        if ($tickN % 20 === 0) {
+            clipCam.position.set(map.player.position.x, map.player.position.y, 0);
+            clipCam.rotation.z = map.player.direction - HALF_PI;
+            clipCam.updateMatrixWorld();
+            clipper(clipCam);
+        }
+    })
 
     let screenZoom = $derived(expoIn(zoom / 1000) * 10);
     let scene = $state<Scene>();
