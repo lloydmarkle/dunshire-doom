@@ -85,6 +85,7 @@ export const exportMap = (map: MapRuntime) => {
         things: [...mobjs.keys().map(mobjState)],
         sectors: [...map.data.sectors.filter(sectorChanged).map(sectorState)],
         linedefs: [...map.data.linedefs.filter(linedefChanged).map(linedefState)],
+        automap: [...map.automapLines],
         actions: actionState,
     };
     const player = {
@@ -226,6 +227,10 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
         }
         map.events.emit('wall-texture', dest);
     }
+    for (const n of data.map.automap ?? []) {
+        map.automapLines.add(n);
+        map.events.emit('wall-texture', map.data.linedefs[n]);
+    }
 
     // restore sector move actions and light animations (and switch toggles)
     map.synchronizeSpecials();
@@ -266,6 +271,7 @@ export const captureInitialMapState = (map: MapRuntime) => {
     }));
 
     const restore = () => {
+        map.automapLines.clear();
         for (let i = 0; i < sectors.length; i++) {
             const ini = sectors[i];
             const sec = map.data.sectors[i];

@@ -143,6 +143,8 @@ export class MapRuntime {
     // (animated textures kind of mess this up but it's not a huge deal)
     // We also use this to reset map geometry during game load
     readonly initialMapState: InitialMapState;
+    // tracks which linedefs are visible on the automap
+    readonly automapLines = new Set<number>();
 
     // some caches to help speed up game computations
     readonly teleportMobjs: MapObject[] = [];
@@ -209,12 +211,14 @@ export class MapRuntime {
     }
 
     static transfer(currentMap: MapRuntime) {
-        // CAUTION: the order of each step in thi method can be sensitive
+        // CAUTION: the order of each step in this method can be sensitive
         currentMap.objs.forEach(o => currentMap.destroy(o));
         currentMap.initialMapState.restore();
         const newMap = new MapRuntime(currentMap.name, currentMap.data, currentMap.game);
         // HACK! There are sector/linedef update events we want to keep
-        (newMap as any).events = currentMap.events
+        (newMap as any).events = currentMap.events;
+        // also automap lines because they are captured in the automap geometry
+        (newMap as any).automapLines = currentMap.automapLines;
         return newMap;
     }
 

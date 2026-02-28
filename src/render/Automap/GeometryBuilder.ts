@@ -123,12 +123,14 @@ export function buildMapGeometry(mapRuntime: MapRuntime) {
 
     mapRuntime.data.sectors.forEach(sector => updateSectorZ(sector));
 
-    const visibleLines = new Set<number>();
-    const clipper = buildClipper(mapRuntime.data, visibleLines, updateLinedef);
-
     const geometry = mapBuilder.build();
-    mapUpdater = mapGeometryUpdater(mapRuntime.game.wad.palettes[0], visibleLines);
+    const clipper = buildClipper(mapRuntime.data, mapRuntime.automapLines, updateLinedef);
+    mapUpdater = mapGeometryUpdater(mapRuntime.game.wad.palettes[0], mapRuntime.automapLines);
     pendingUpdates.forEach(fn => fn(mapUpdater));
+
+    const resetLineVisibleState = () => {
+        mapRuntime.data.linedefs.forEach(updateLinedef);
+    }
 
     const material = new ShaderMaterial({
         uniforms: {
@@ -161,7 +163,7 @@ export function buildMapGeometry(mapRuntime: MapRuntime) {
     disposables.push(() => material.dispose());
 
     const dispose = () => disposables.forEach(fn => fn());
-    return { geometry, material, clipper, dispose };
+    return { geometry, material, clipper, resetLineVisibleState, dispose };
 }
 
 type MapGeometryUpdater = ReturnType<typeof mapGeometryUpdater>;

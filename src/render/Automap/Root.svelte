@@ -29,13 +29,6 @@
     }
     let { map, pass = $bindable() }: Props = $props();
 
-    $effect(() => {
-        if (map) {
-            zoom = 500;
-            mapOffset.copy(map.player.position);
-            angle = 0;
-        }
-    });
 
     const tickN = $derived(map.game.time.tickN);
     const { keymap, fov } = useAppContext().settings;
@@ -50,10 +43,19 @@
             dataCache.remove('automap');
         });
     }
-    const { geometry, material, clipper } = dataCache.fetch('automap',
+    const { geometry, material, clipper, resetLineVisibleState } = dataCache.fetch('automap',
         () => buildMapGeometry(map),
         geom => geom.dispose());
-    console.timeEnd('am-geo')
+    console.timeEnd('am-geo');
+
+    $effect(() => {
+        if (map) {
+            resetLineVisibleState();
+            zoom = 500;
+            mapOffset.copy(map.player.position);
+            angle = 0;
+        }
+    });
 
     // probably need to have some anti-aliasing when zoomed way out
     const automapPass = new ShaderPass({
