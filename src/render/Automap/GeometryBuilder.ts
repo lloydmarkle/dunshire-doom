@@ -198,6 +198,7 @@ function buildClipper(map: MapData, visibleLines: Set<number>, fn: (line: LineDe
         posts.push({ start: 0, end: 0 });
     }
 
+    const epsilon = 0.00001;
     const bbox = new Box3();
     const box3FromSeg = (seg: Seg) => {
         bbox.min.set(Math.min(seg.x, seg.x + seg.dx), Math.min(seg.y, seg.y + seg.dy), -1);
@@ -268,13 +269,13 @@ function buildClipper(map: MapData, visibleLines: Set<number>, fn: (line: LineDe
         function clipWallEnds(start: number, end: number) {
             // See R_ClipSolidWallSegment from r_bsp.c
             let idx = 0;
-            while (start > posts[idx].end) {
+            while (posts[idx].end < start - epsilon) {
                 idx += 1;
             }
 
             let startVisible = start < posts[idx].start;
             if (startVisible) {
-                if (end < posts[idx].start) {
+                if (end < posts[idx].start - epsilon) {
                     // wall is completely visible so insert new post
                     let newPost = endPost;
                     endPost += 1;
@@ -298,7 +299,7 @@ function buildClipper(map: MapData, visibleLines: Set<number>, fn: (line: LineDe
 
             let adjustEnd = true;
             let nextPost = idx;
-            while (end >= posts[nextPost + 1].start) {
+            while (end >= posts[nextPost + 1].start - epsilon) {
                 // a wall fragment between posts
                 nextPost += 1;
                 if (end <= posts[nextPost].end) {
@@ -329,7 +330,7 @@ function buildClipper(map: MapData, visibleLines: Set<number>, fn: (line: LineDe
         function clipWindow(start: number, end: number) {
             // Like R_ClipPassWallSegment from r_bsp.c which is similar to clipWallEnds but it doesn't update clip posts
             let idx = 0;
-            while (start > posts[idx].end) {
+            while (posts[idx].end < start - epsilon) {
                 idx += 1;
             }
             return start < posts[idx].start || end > posts[idx].end;
