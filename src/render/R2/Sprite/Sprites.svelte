@@ -32,7 +32,7 @@
     // }
 
     const { editor, settings } = useAppContext();
-    const { playerLight, interpolateMovement, monsterAI, cameraMode } = settings;
+    const { playerLight, interpolateMovement, cameraMode } = settings;
 
     function hit(ev) {
         if (!ev.instanceId) {

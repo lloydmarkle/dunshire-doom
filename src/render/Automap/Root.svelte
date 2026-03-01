@@ -11,7 +11,7 @@
     let angle = $state(0);
 </script>
 <script lang="ts">
-    import { OrthographicCamera, PerspectiveCamera, Vector3, type Scene } from "three";
+    import { MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Vector3, type Scene } from "three";
     import { HALF_PI, type MapRuntime, maxZ } from "../../doom";
     import { T, useTask, useThrelte } from "@threlte/core";
     import { useFBO } from "@threlte/extras";
@@ -19,6 +19,7 @@
     import { Pass } from "three/examples/jsm/postprocessing/Pass";
     import { expoIn } from "svelte/easing";
     import { useDoomMap } from "../Map/Context.svelte";
+    import Things from "./Things.svelte";
     import { buildMapGeometry } from "./GeometryBuilder";
     import { useAppContext, useDoom, type KeyMap } from "../DoomContext";
     import { automapVisibilityOverride } from "../Controls/KeyboardCheatControls";
@@ -29,7 +30,6 @@
     }
     let { map, pass = $bindable() }: Props = $props();
 
-
     const tickN = $derived(map.game.time.tickN);
     const { keymap, fov } = useAppContext().settings;
     const { showAutomap } = useDoom();
@@ -39,7 +39,7 @@
 
     console.time('am-geo')
     if (import.meta.hot) {
-        import.meta.hot.acceptExports('GeometryBuilder', m => {
+        import.meta.hot.acceptExports('Automap', m => {
             dataCache.remove('automap');
         });
     }
@@ -96,6 +96,8 @@
         }
     })
 
+    let showThings = $state(false);
+    let dotPos = $state({ x: 0, y: 0 });
     let screenZoom = $derived(expoIn(zoom / 1000) * 10);
     let scene = $state<Scene>();
     let cam = $state<OrthographicCamera>();
@@ -117,20 +119,22 @@
         map.game.input.aim.setZ(0);
 
         material.uniforms.visLevel.value = -automapVisibilityOverride || (map.player.inventory.val.items.computerMap ? -1 : 0);
+        showThings = automapVisibilityOverride > 2;
 
         angle = rotateMode ? map.player.direction - HALF_PI : 0;
         if (followMode) {
             mapOffset.x = map.player.position.x;
             mapOffset.y = map.player.position.y;
         }
-        cam.position.x = mapOffset.x;
-        cam.position.y = mapOffset.y;
 
         const lastRenderTarget = renderer.getRenderTarget();
         renderer.setRenderTarget(fbo);
         renderer.render(scene, cam);
         renderer.setRenderTarget(lastRenderTarget);
+
         automapPass.uniforms.tBlend.value = fbo.texture;
+        dotPos.x = cam.position.x = mapOffset.x;
+        dotPos.y = cam.position.y = mapOffset.y;
     }, { stage: renderStage, before: 'doom-render' });
 
     const buildKeyMap = (km: Partial<KeyMap>, keyFn: any) =>
@@ -206,7 +210,7 @@
 
 <svelte:window onkeydown={keydown} onkeyup={keyup} />
 
-<T.Scene attach={() => {}} bind:ref={scene}>
+<T.Scene attach={false} bind:ref={scene}>
     <T.OrthographicCamera bind:ref={cam}
         rotation.x={0}
         rotation.y={0}
@@ -219,4 +223,15 @@
     <T.AmbientLight color={'white'} intensity={4} />
 
     <T.Mesh {geometry} {material} />
+
+    <T.Mesh
+        geometry={new PlaneGeometry(4, 4)}
+        material={new MeshBasicMaterial({ color: 'white' })}
+        position.x={dotPos.x}
+        position.y={dotPos.y}
+    />
+
+    {#if $showAutomap && showThings}
+        <Things {map} />
+    {/if}
 </T.Scene>

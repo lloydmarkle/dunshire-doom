@@ -141,7 +141,7 @@
     Don't attach the scene to the parent scene (the root) because the HUD
     is composited by a RenderPass
 -->
-<T.Scene attach={() => {}} bind:ref={hudScene} >
+<T.Scene attach={false} bind:ref={hudScene} >
     <T.OrthographicCamera />
     <T.AmbientLight color={'white'} intensity={4} />
     <Weapon player={map.player} {yScale} />

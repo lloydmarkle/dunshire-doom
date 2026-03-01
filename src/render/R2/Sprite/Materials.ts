@@ -229,7 +229,6 @@ export function createSpriteMaterial(sprites: SpriteSheet, lighting: MapLighting
             vPlayerPos = modelViewMatrix * vec4(cameraPosition, 1.0);
             `);
 
-
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', fragment_pars + `
             varying float vSectorLightLevel;
