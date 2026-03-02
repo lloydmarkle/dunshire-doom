@@ -13,17 +13,17 @@
 <script lang="ts">
     import { MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Vector3, type Scene } from "three";
     import { HALF_PI, type MapRuntime, maxZ } from "../../doom";
-    import { T, useTask, useThrelte } from "@threlte/core";
+    import { extend, T, useTask, useThrelte } from "@threlte/core";
     import { useFBO } from "@threlte/extras";
-    import { ShaderPass } from "three/examples/jsm/Addons";
+    import { LineSegments2, ShaderPass } from "three/examples/jsm/Addons";
     import { Pass } from "three/examples/jsm/postprocessing/Pass";
     import { expoIn } from "svelte/easing";
-    import { useDoomMap } from "../Map/Context.svelte";
     import Things from "./Things.svelte";
     import PlayerArrow from "./PlayerArrow.svelte";
-    import { buildMapGeometry } from "./GeometryBuilder";
+    import WallGeometry, { buildWallClipper } from "./WallGeometry.svelte";
     import { useAppContext, useDoom, type KeyMap } from "../DoomContext";
     import { automapVisibilityOverride } from "../Controls/KeyboardCheatControls";
+    extend({ LineSegments2 });
 
     interface Props {
         map: MapRuntime;
@@ -31,27 +31,13 @@
     }
     let { map, pass = $bindable() }: Props = $props();
 
-    const tickN = $derived(map.game.time.tickN);
     const { keymap, fov } = useAppContext().settings;
     const { showAutomap } = useDoom();
-    const { dataCache } = useDoomMap();
     const { renderer, renderStage } = useThrelte();
     const fbo = useFBO();
 
-    console.time('am-geo')
-    if (import.meta.hot) {
-        import.meta.hot.acceptExports('Automap', m => {
-            dataCache.remove('automap');
-        });
-    }
-    const { geometry, material, clipper, resetLineVisibleState } = dataCache.fetch('automap',
-        () => buildMapGeometry(map),
-        geom => geom.dispose());
-    console.timeEnd('am-geo');
-
     $effect(() => {
         if (map) {
-            resetLineVisibleState();
             zoom = 500;
             mapOffset.copy(map.player.position);
             angle = 0;
@@ -81,6 +67,9 @@
         }`,
     });
 
+    // reveal map as it becomes visible
+    const tickN = $derived(map.game.time.tickN);
+    const wallClipper = $derived(buildWallClipper(map.data, map.automapLines));
     const clipCam = $derived.by(() => {
         const cam = new PerspectiveCamera($fov, 1, .01, 100_000);
         cam.rotation.x = HALF_PI;
@@ -89,15 +78,16 @@
     });
     $effect(() => {
         // only update the map periodically because (at least for me), it's kind of expensive on large maps
+        // TODO: it might be nice to scale this by performance so small maps (common case) update quickly and performance is not hurt on big maps
         if ($tickN % 20 === 0) {
             clipCam.position.set(map.player.position.x, map.player.position.y, 0);
             clipCam.rotation.z = map.player.direction - HALF_PI;
             clipCam.updateMatrixWorld();
-            clipper(clipCam);
+            wallClipper(clipCam);
         }
     })
 
-    let thingVisibility = $state(0);
+    let visibilityOverride = $state(0);
     let dotPos = $state({ x: 0, y: 0 });
     let screenZoom = $derived(expoIn(zoom / 1000) * 10);
     let scene = $state<Scene>();
@@ -119,8 +109,7 @@
         zoom = Math.max(200, Math.min(1000, zoom + map.game.input.aim.z + input.z * move * screenZoom));
         map.game.input.aim.setZ(0);
 
-        material.uniforms.visLevel.value = -automapVisibilityOverride || (map.player.inventory.val.items.computerMap ? -1 : 0);
-        thingVisibility = automapVisibilityOverride;
+        visibilityOverride = automapVisibilityOverride || (map.player.inventory.val.items.computerMap ? 1 : 0);
 
         angle = rotateMode ? map.player.direction - HALF_PI : 0;
         if (followMode) {
@@ -146,7 +135,7 @@
             return map;
         }, {} as { [key: string]: () => void });
 
-    const activeKeyMap = $derived(buildKeyMap($keymap, {
+    const activeKeys = $derived(buildKeyMap($keymap, {
         // TODO: map markers
         'automap-marker': () => {},
         'automap-clear': () => {},
@@ -168,11 +157,11 @@
             map.player.hudMessage.set(`Rotate mode ${rotateMode ? 'on' : 'off'}`);
         },
     }));
-    const nonActiveKeyMap = $derived(buildKeyMap($keymap, { 'automap-toggle': () => $showAutomap = !$showAutomap }));
-    const keyMap = $derived($showAutomap ? activeKeyMap : nonActiveKeyMap);
+    const inactiveKeys = $derived(buildKeyMap($keymap, { 'automap-toggle': () => $showAutomap = !$showAutomap }));
+    const keyMap = $derived($showAutomap ? activeKeys : inactiveKeys);
 
     const input = { x: 0, y: 0, z: 0, shift: false };
-    const holdKeyMap = $derived(buildKeyMap($keymap, {
+    const holdKeys = $derived(buildKeyMap($keymap, {
         'automap-up': () => input.y = -1,
         'automap-down': () => input.y = 1,
         'automap-left': () => input.x = -1,
@@ -187,7 +176,7 @@
         input.x = input.y = input.z = 0;
         input.shift = false;
         Object.entries(keyState).forEach(([code, pressed]) =>
-            pressed && holdKeyMap[code]());
+            pressed && holdKeys[code]());
     }
 
     const preventDefault = (ev: KeyboardEvent) =>
@@ -197,13 +186,13 @@
             keyMap[ev.code]();
             preventDefault(ev);
         }
-        if ($showAutomap && ev.code in holdKeyMap) {
+        if ($showAutomap && ev.code in holdKeys) {
             keyState[ev.code] = true;
             preventDefault(ev);
         }
     };
     const keyup = (ev: KeyboardEvent) => {
-        if (ev.code in holdKeyMap) {
+        if (ev.code in holdKeys) {
             keyState[ev.code] = false;
         }
     };
@@ -223,20 +212,22 @@
 
     <T.AmbientLight color={'white'} intensity={4} />
 
-    <T.Mesh {geometry} {material} />
+    {#if $showAutomap}
+        <WallGeometry {map} visLevel={visibilityOverride} />
 
-    {#if !followMode}
-        <T.Mesh
-            geometry={new PlaneGeometry(4, 4)}
-            material={new MeshBasicMaterial({ color: 'white' })}
-            position.x={dotPos.x}
-            position.y={dotPos.y}
-        />
+        {#if visibilityOverride > 2}
+            <Things {map} />
+        {/if}
+
+        {#if !followMode}
+            <T.Mesh
+                geometry={new PlaneGeometry(4, 4)}
+                material={new MeshBasicMaterial({ color: 'white' })}
+                position.x={dotPos.x}
+                position.y={dotPos.y}
+            />
+        {/if}
+
+        <PlayerArrow player={map.player} style={visibilityOverride} />
     {/if}
-
-    {#if $showAutomap && thingVisibility > 2}
-        <Things {map} />
-    {/if}
-
-    <PlayerArrow player={map.player} style={thingVisibility} />
 </T.Scene>

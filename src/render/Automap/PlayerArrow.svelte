@@ -1,10 +1,9 @@
 <script lang="ts">
-    import { T, extend } from "@threlte/core";
+    import { T } from "@threlte/core";
     import { BufferGeometry, LineSegments, Vector3 } from "three";
-    import { LineMaterial, LineSegments2, LineSegmentsGeometry } from "three/examples/jsm/Addons";
+    import { LineMaterial, LineSegmentsGeometry } from "three/examples/jsm/Addons";
     import type { MapObject } from "../../doom";
     import { monitorMapObject } from "../Map/SvelteBridge";
-    extend({ LineSegments2 });
 
     interface Props {
         player: MapObject;
@@ -22,7 +21,7 @@
     // preserved from am_map.c. I kind of love the way those vector graphic commands are written
     const R = $derived(8 / 7 * player.info.radius);
     const points = $derived((
-        style === 0 ? [ // regular player arrow
+        style < 2 ? [ // regular player arrow
             [[-R+R/8, 0], [R, 0]], // -----
             [[R, 0], [R-R/2, R/4]],  // ----->
             [[R, 0], [R-R/2, -R/4]],

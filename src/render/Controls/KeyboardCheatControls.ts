@@ -4,7 +4,12 @@ import { allWeapons, giveWeapon } from '../../doom/things/weapons';
 import { useAppContext } from '../DoomContext';
 import { get, type Writable } from 'svelte/store';
 
-export const keyboardCheatControls: Action<HTMLElement, Game> = (node, game): ActionReturn => {
+interface Params {
+    game: Game;
+    showAutomap: boolean;
+}
+
+export const keyboardCheatControls: Action<HTMLElement, Params> = (node, params): ActionReturn => {
     const doc = node.ownerDocument;
 
     let cheatStrings: CheatCode[] = [];
@@ -21,7 +26,8 @@ export const keyboardCheatControls: Action<HTMLElement, Game> = (node, game): Ac
         doc.removeEventListener('keyup', keyup);
     }
 
-    const update = (game: Game) => {
+    const update = (params: Params) => {
+        const { game, showAutomap } = params;
         const showPlayerInfo = useAppContext().settings.showPlayerInfo;
         const editor = useAppContext().editor;
         cheatStrings = [
@@ -44,13 +50,13 @@ export const keyboardCheatControls: Action<HTMLElement, Game> = (node, game): Ac
             new CheatCode(game, 'idbeholda', idbeholdAllMap),
             new CheatCode(game, 'idbeholdl', idbeholdLiteAmp),
             // automap cheats
-            new CheatCode(game, 'iddt', automapMode),
+            ...(showAutomap ? [new CheatCode(game, 'iddt', automapMode)] : []),
             // helpful debug cheats
             new CheatCode(game, 'fly', toggleFn(game.settings.freeFly, 'Free fly')),
             new CheatCode(game, 'inspect', toggleInspector(editor)),
         ];
     };
-    update(game);
+    update(params);
 
     return { destroy, update };
 };

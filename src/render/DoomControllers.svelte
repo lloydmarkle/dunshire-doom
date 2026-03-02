@@ -20,7 +20,7 @@
 
 {#if !paused || $cameraMode === 'svg'}
 <div use:keyboardControls={{ input: game.input, showAutomap: $showAutomap, keymap: $keymap }}></div>
-<div use:keyboardCheatControls={game}></div>
+<div use:keyboardCheatControls={{ game, showAutomap: $showAutomap }}></div>
 {/if}
 {#if $isPointerLocked && !touchDevice}
 <div use:mouseControls={{ input: game.input, mouseSpeed: $mouseSensitivity, invertY: $mouseInvertY, swapButtons: $mouseSwitchLeftRightButtons }}></div>
