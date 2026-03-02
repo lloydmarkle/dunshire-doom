@@ -1,26 +1,26 @@
 <script lang="ts" module>
     const alphaLevels = [.3, .6, 1];
 
-    // colour schemes (classic, crispy, boom, zdoom)
+    // colour schemes (classic, crispy, boom)
     const colourSchemes = {
         // map
-        'background': [0, 0, 247, 139],
-        'grid': [104, 104, 104, 70],
-        'wall': [176, 180,  23, 239],
-        'fdwall': [64, 70,  55, 135],
-        'cdwall': [231, 163, 215, 76],
-        'closed': [231, 209, 208, 0],
-        'secret': [0, 251, 252, 251],
-        'foundSecret': [0, 112, 112, 251],
-        'flat': [96, 96, 88, 95],
-        'unseen': [99, 99, 104, 100],
+        'background': [0, 0, 247],
+        'grid': [104, 104, 104],
+        'wall': [176, 180,  23],
+        'fdwall': [64, 70,  55],
+        'cdwall': [231, 163, 215],
+        'closed': [231, 209, 208],
+        'secret': [0, 251, 252],
+        'foundSecret': [0, 112, 112],
+        'flat': [96, 96, 88],
+        'unseen': [99, 99, 104],
         // things
-        'thing': [112, 112, 112, 4],
-        'crosshair': [96, 96, 208, 97],
-        'player': [209, 209, 208, 209],
-        'friend': [252, 252, 252, 4],
-        'enemy': [112, 176, 177, 4],
-        'item': [112, 231, 231, 4],
+        'thing': [112, 112, 112],
+        'crosshair': [96, 96, 208],
+        'player': [209, 209, 208],
+        'friend': [252, 252, 252],
+        'enemy': [112, 176, 177],
+        'item': [112, 231, 231],
     };
     export type AutomapColourScheme = { [key in keyof typeof colourSchemes]: Color };
 
@@ -40,6 +40,7 @@
     import { Color, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Vector3, type Scene } from "three";
     import { HALF_PI, type MapRuntime, maxZ, type Vertex } from "../../doom";
     import { extend, T, useTask, useThrelte } from "@threlte/core";
+    import { Text } from '@threlte/extras'
     import { useFBO } from "@threlte/extras";
     import { LineSegments2, ShaderPass } from "three/examples/jsm/Addons";
     import { Pass } from "three/examples/jsm/postprocessing/Pass";
@@ -76,7 +77,7 @@
     });
 
     const palette = $derived(map.game.wad.palettes[0]);
-    const colourSchemeIndex = $derived(['classic', 'crispy', 'boom', 'zdoom'].indexOf($automapColours));
+    const colourSchemeIndex = $derived(['classic', 'crispy', 'boom'].indexOf($automapColours));
     const colourScheme = $derived(
         Object.entries(colourSchemes).reduce((obj, [key, colour]) => {
             obj[key] = new Color(palette[colour[colourSchemeIndex]]).convertSRGBToLinear();
