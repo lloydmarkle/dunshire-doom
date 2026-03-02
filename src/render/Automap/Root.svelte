@@ -20,6 +20,7 @@
     import { expoIn } from "svelte/easing";
     import { useDoomMap } from "../Map/Context.svelte";
     import Things from "./Things.svelte";
+    import PlayerArrow from "./PlayerArrow.svelte";
     import { buildMapGeometry } from "./GeometryBuilder";
     import { useAppContext, useDoom, type KeyMap } from "../DoomContext";
     import { automapVisibilityOverride } from "../Controls/KeyboardCheatControls";
@@ -96,7 +97,7 @@
         }
     })
 
-    let showThings = $state(false);
+    let thingVisibility = $state(0);
     let dotPos = $state({ x: 0, y: 0 });
     let screenZoom = $derived(expoIn(zoom / 1000) * 10);
     let scene = $state<Scene>();
@@ -119,7 +120,7 @@
         map.game.input.aim.setZ(0);
 
         material.uniforms.visLevel.value = -automapVisibilityOverride || (map.player.inventory.val.items.computerMap ? -1 : 0);
-        showThings = automapVisibilityOverride > 2;
+        thingVisibility = automapVisibilityOverride;
 
         angle = rotateMode ? map.player.direction - HALF_PI : 0;
         if (followMode) {
@@ -224,14 +225,18 @@
 
     <T.Mesh {geometry} {material} />
 
-    <T.Mesh
-        geometry={new PlaneGeometry(4, 4)}
-        material={new MeshBasicMaterial({ color: 'white' })}
-        position.x={dotPos.x}
-        position.y={dotPos.y}
-    />
+    {#if !followMode}
+        <T.Mesh
+            geometry={new PlaneGeometry(4, 4)}
+            material={new MeshBasicMaterial({ color: 'white' })}
+            position.x={dotPos.x}
+            position.y={dotPos.y}
+        />
+    {/if}
 
-    {#if $showAutomap && showThings}
+    {#if $showAutomap && thingVisibility > 2}
         <Things {map} />
     {/if}
+
+    <PlayerArrow player={map.player} style={thingVisibility} />
 </T.Scene>
