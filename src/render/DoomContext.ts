@@ -59,6 +59,7 @@ export const createDefaultSettings = () => {
             'automap-clear': ['KeyC'],
             'automap-overlay': ['KeyO'],
             'automap-rotate': ['KeyR'],
+            'automap-grid': ['KeyG'],
             'automap-up': ['ArrowUp'],
             'automap-down': ['ArrowDown'],
             'automap-left': ['ArrowLeft'],

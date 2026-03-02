@@ -28,6 +28,7 @@
     let alphaIndex = 1;
     let followMode = $state(true);
     let rotateMode = $state(true);
+    let showGrid = $state(false);
     // reset these values when map changes
     let zoom = $state(500);
     let mapOffset = $state(new Vector3());
@@ -48,6 +49,7 @@
     import WallGeometry, { buildWallClipper } from "./WallGeometry.svelte";
     import { useAppContext, useDoom, type KeyMap } from "../DoomContext";
     import { automapVisibilityOverride } from "../Controls/KeyboardCheatControls";
+    import BlockMap from "../Components/BlockMap.svelte";
     extend({ LineSegments2 });
 
     interface Props {
@@ -174,6 +176,7 @@
         'automap-marker': () => marks[marks.filter(m => m).length % 10] = { x: mapOffset.x, y: mapOffset.y },
         'automap-clear': () => marks.fill(null),
 
+        'automap-grid': () => showGrid = !showGrid,
         'automap-toggle': () => $showAutomap = !$showAutomap,
         'automap-follow': () => {
             followMode = !followMode;
@@ -251,6 +254,10 @@
 
         {#if visibilityOverride > 2}
             <Things {map} {colourScheme} />
+        {/if}
+
+        {#if showGrid}
+            <BlockMap {map} />
         {/if}
 
         {#if !followMode}

@@ -67,6 +67,7 @@
 
             { name: 'Show map', group: 'Automap', keys: cfg['automap-toggle'] },
             { name: 'Toggle follow', group: 'Automap', keys: cfg['automap-follow'] },
+            { name: 'Toggle grid', group: 'Automap', keys: cfg['automap-grid'] },
             { name: 'Place marker', group: 'Automap', keys: cfg['automap-marker'] },
             { name: 'Clear markers', group: 'Automap', keys: cfg['automap-clear'] },
             { name: 'Overlay strength', group: 'Automap', keys: cfg['automap-overlay'] },

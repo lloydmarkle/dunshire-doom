@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { type MapRuntime } from "../../doom";
+    import { type MapRuntime, type Store } from "../../doom";
     import { useAppContext } from "../DoomContext";
-    import BlockMap from "../Debug/BlockMap.svelte";
+    import BlockMap from "../Components/BlockMap.svelte";
     import EditorTagLink from "../Editor/EditorTagLink.svelte";
     import Player from "./Player.svelte";
     import SkyBox from "./SkyBox.svelte";
@@ -11,6 +11,7 @@
     import { onDestroy } from "svelte";
     import { bridgeEventsToReadables } from "./SvelteBridge";
     import { useDoomMap } from "./Context.svelte";
+    import type { Vector3 } from "three";
 
     export let map: MapRuntime;
     const { renderSectors } = useDoomMap();
@@ -20,12 +21,14 @@
         tracers = map.tracers;
     }
 
+    const showBlockmap = useAppContext().settings.showBlockMap;
     const { editor } = useAppContext();
     const interact = interactivity({ enabled: $editor.active });
     $: interact.enabled.set($editor.active);
 
     const bridge = bridgeEventsToReadables(map, renderSectors);
     onDestroy(bridge.dispose);
+    const playerPos = map.player.renderData['position'] as Store<Vector3>;
 
     // Another similar hack
     $: map.synchronizeSpecials('r1');
@@ -37,7 +40,9 @@
 
 <SkyBox />
 
-<BlockMap {map} />
+{#if $showBlockmap}
+    <BlockMap {map} playerZ={$playerPos.z + 1}/>
+{/if}
 
 {#each renderSectors as renderSector}
     <Sector {renderSector} />
