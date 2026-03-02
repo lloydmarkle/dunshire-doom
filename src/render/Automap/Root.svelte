@@ -1,6 +1,29 @@
 <script lang="ts" module>
     const alphaLevels = [.3, .6, 1];
 
+    // colour schemes (classic, crispy, boom)
+    const colourSchemes = {
+        // map
+        'background': [0, 0, 247],
+        'grid': [104, 104, 104],
+        'wall': [176, 180,  23],
+        'fdwall': [64, 70,  55],
+        'cdwall': [231, 163, 215],
+        'closed': [231, 209, 208],
+        'secret': [0, 251, 252],
+        'foundSecret': [0, 112, 112],
+        'flat': [96, 96, 88],
+        'unseen': [99, 99, 104],
+        // things
+        'thing': [112, 112, 112],
+        'crosshair': [96, 96, 208],
+        'player': [209, 209, 208],
+        'friend': [252, 252, 252],
+        'enemy': [112, 176, 177],
+        'item': [112, 231, 231],
+    };
+    export type AutomapColourScheme = { [key in keyof typeof colourSchemes]: Color };
+
     // store all these values the module so they persist for the duration of the session.
     let alphaIndex = 1;
     let followMode = $state(true);
@@ -9,11 +32,13 @@
     let zoom = $state(500);
     let mapOffset = $state(new Vector3());
     let angle = $state(0);
+    let marks = $state(new Array<Vertex>(10).fill(null));
 </script>
 <script lang="ts">
-    import { MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Vector3, type Scene } from "three";
-    import { HALF_PI, type MapRuntime, maxZ } from "../../doom";
+    import { Color, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Vector3, type Scene } from "three";
+    import { HALF_PI, type MapRuntime, maxZ, type Vertex } from "../../doom";
     import { extend, T, useTask, useThrelte } from "@threlte/core";
+    import { Text } from '@threlte/extras'
     import { useFBO } from "@threlte/extras";
     import { LineSegments2, ShaderPass } from "three/examples/jsm/Addons";
     import { Pass } from "three/examples/jsm/postprocessing/Pass";
@@ -27,22 +52,32 @@
 
     interface Props {
         map: MapRuntime;
+        paused: boolean;
         pass: Pass;
     }
-    let { map, pass = $bindable() }: Props = $props();
+    let { map, paused, pass = $bindable() }: Props = $props();
 
-    const { keymap, fov } = useAppContext().settings;
+    const { keymap, fov, automapColours } = useAppContext().settings;
     const { showAutomap } = useDoom();
     const { renderer, renderStage } = useThrelte();
     const fbo = useFBO();
 
     $effect(() => {
         if (map) {
+            marks.fill(null);
             zoom = 500;
             mapOffset.copy(map.player.position);
             angle = 0;
         }
     });
+
+    const palette = $derived(map.game.wad.palettes[0]);
+    const colourSchemeIndex = $derived(['classic', 'crispy', 'boom'].indexOf($automapColours));
+    const colourScheme = $derived(
+        Object.entries(colourSchemes).reduce((obj, [key, colour]) => {
+            obj[key] = new Color(palette[colour[colourSchemeIndex]]).convertSRGBToLinear();
+            return obj;
+        }, {} as AutomapColourScheme));
 
     // probably need to have some anti-aliasing when zoomed way out
     const automapPass = new ShaderPass({
@@ -136,9 +171,8 @@
         }, {} as { [key: string]: () => void });
 
     const activeKeys = $derived(buildKeyMap($keymap, {
-        // TODO: map markers
-        'automap-marker': () => {},
-        'automap-clear': () => {},
+        'automap-marker': () => marks[marks.filter(m => m).length % 10] = { x: mapOffset.x, y: mapOffset.y },
+        'automap-clear': () => marks.fill(null),
 
         'automap-toggle': () => $showAutomap = !$showAutomap,
         'automap-follow': () => {
@@ -158,7 +192,7 @@
         },
     }));
     const inactiveKeys = $derived(buildKeyMap($keymap, { 'automap-toggle': () => $showAutomap = !$showAutomap }));
-    const keyMap = $derived($showAutomap ? activeKeys : inactiveKeys);
+    const keyMap = $derived(paused ? {} : $showAutomap ? activeKeys : inactiveKeys);
 
     const input = { x: 0, y: 0, z: 0, shift: false };
     const holdKeys = $derived(buildKeyMap($keymap, {
@@ -186,7 +220,7 @@
             keyMap[ev.code]();
             preventDefault(ev);
         }
-        if ($showAutomap && ev.code in holdKeys) {
+        if ($showAutomap && !paused && ev.code in holdKeys) {
             keyState[ev.code] = true;
             preventDefault(ev);
         }
@@ -200,7 +234,7 @@
 
 <svelte:window onkeydown={keydown} onkeyup={keyup} />
 
-<T.Scene attach={false} bind:ref={scene}>
+<T.Scene attach={false} bind:ref={scene} background={colourScheme.background}>
     <T.OrthographicCamera bind:ref={cam}
         rotation.x={0}
         rotation.y={0}
@@ -213,21 +247,29 @@
     <T.AmbientLight color={'white'} intensity={4} />
 
     {#if $showAutomap}
-        <WallGeometry {map} visLevel={visibilityOverride} />
+        <WallGeometry {map} {colourScheme} visLevel={visibilityOverride} />
 
         {#if visibilityOverride > 2}
-            <Things {map} />
+            <Things {map} {colourScheme} />
         {/if}
 
         {#if !followMode}
             <T.Mesh
                 geometry={new PlaneGeometry(4, 4)}
-                material={new MeshBasicMaterial({ color: 'white' })}
+                material={new MeshBasicMaterial({ color: colourScheme.crosshair })}
                 position.x={dotPos.x}
                 position.y={dotPos.y}
             />
         {/if}
 
-        <PlayerArrow player={map.player} style={visibilityOverride} />
+        <PlayerArrow player={map.player} color={colourScheme.player} style={visibilityOverride} />
+
+        {#each marks.filter(m => m) as mark, i}
+            <Text
+                text={i.toString()}
+                position.x={mark.x}
+                position.y={mark.y}
+            />
+        {/each}
     {/if}
 </T.Scene>

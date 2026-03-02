@@ -90,6 +90,7 @@ export const createDefaultSettings = () => {
         ...controllerConfig,
         maxHudScale: writable(3),
         hudStyle: writable<'bottom' | 'top' | 'left' | 'right'>('bottom'),
+        automapColours: writable<'classic' | 'crispy' | 'boom'>('boom'),
         extendedHud: writable(false),
         visibleHudMessages: writable(1),
         simulate486: writable(false),
@@ -167,6 +168,7 @@ export const createAppContext = () => {
             ? ['bird', 'ortho', '1p', '3p', '3p-noclip', 'svg']
             : ['bird', 'ortho', '1p', '3p']
         ),
+        option('advanced', settings.automapColours, 'Automap colours', ['classic', 'crispy', 'boom']),
         toggle('advanced', settings.xyAimAssist, 'Aim assist'),
         toggle('advanced', settings.zAimAssist, 'Auto Z-Aim'),
         toggle('advanced', settings.alwaysRun, 'Always run'),

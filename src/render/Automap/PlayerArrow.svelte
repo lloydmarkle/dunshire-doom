@@ -1,15 +1,16 @@
 <script lang="ts">
     import { T } from "@threlte/core";
-    import { BufferGeometry, LineSegments, Vector3 } from "three";
+    import { BufferGeometry, Color, LineSegments, Vector3 } from "three";
     import { LineMaterial, LineSegmentsGeometry } from "three/examples/jsm/Addons";
     import type { MapObject } from "../../doom";
     import { monitorMapObject } from "../Map/SvelteBridge";
 
     interface Props {
         player: MapObject;
+        color: Color;
         style: number;
     }
-    let { player, style }: Props = $props();
+    let { player, color, style }: Props = $props();
 
     const position = $state({ x: 0, y: 0, angle: 0 });
     $effect(() => monitorMapObject(player.map, player, mo => {
@@ -48,11 +49,11 @@
             [[R/6+R/32, -R/7-R/32], [R/6+R/10, -R/7]],
         ]).map(([[x1, y1], [x2, y2]]) => [new Vector3(x1, y1, 0), new Vector3(x2, y2, 0)]).flat()
     );
-    const geometry = $derived(new LineSegmentsGeometry().fromLineSegments(new LineSegments(new BufferGeometry().setFromPoints(points))));
-    const material = new LineMaterial({ color: 'white' });
 </script>
 
-<T.LineSegments2 {geometry} {material}
+<T.LineSegments2
+    geometry={new LineSegmentsGeometry().fromLineSegments(new LineSegments(new BufferGeometry().setFromPoints(points)))}
+    material={new LineMaterial({ color })}
     rotation.z={position.angle}
     position.x={position.x}
     position.y={position.y}

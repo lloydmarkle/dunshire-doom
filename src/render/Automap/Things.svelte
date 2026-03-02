@@ -2,20 +2,18 @@
     import { T } from "@threlte/core";
     import { onDestroy, onMount } from "svelte";
     import { MapObjectIndex, MapRuntime, MFFlags, type MapObject } from "../../doom";
-    import { Color, InstancedMesh, LineBasicMaterial, Material, Matrix4, Object3D, Path, Quaternion, Shape, ShapeGeometry, Vector3 } from "three";
+    import { InstancedMesh, LineBasicMaterial, Material, Matrix4, Object3D, Path, Quaternion, Shape, ShapeGeometry, Vector3 } from "three";
+    import type { AutomapColourScheme } from "./Root.svelte";
 
     interface Props {
         map: MapRuntime;
+        colourScheme: AutomapColourScheme;
     }
-    let { map }: Props = $props();
+    let { map, colourScheme }: Props = $props();
+
+    $effect(() => colourScheme && map.objs.forEach(mo => geo.get(mo)?.updatePosition()));
 
     const nonMonsterThingSize = 16;
-    const monsterColour = new Color(0xff0000);
-    const pickupColour = new Color(0xffff00);
-    const defaultColour = new Color(0x00ff00);
-    const missileColour = defaultColour;
-    const greyColour = new Color(0x808080);
-
     // temporary variables for positioning instanced geometry
     const mat = new Matrix4();
     const q = new Quaternion();
@@ -33,15 +31,15 @@
         updatePosition() {
             if (this.mo.isMonster) {
                 s.set(this.mo.info.radius, this.mo.info.radius, 1);
-                this.mesh.setColorAt(this.n, this.mo.isDead ? defaultColour : monsterColour);
+                this.mesh.setColorAt(this.n, this.mo.isDead ? colourScheme.flat : colourScheme.enemy);
             } else {
                 s.set(nonMonsterThingSize, nonMonsterThingSize, 1);
                 const colour =
-                    (this.mo.info.flags & MFFlags.MF_SPECIAL) ? pickupColour :
-                    (this.mo.info.flags & MFFlags.MF_MISSILE) ? missileColour :
-                    this.mo.type === MapObjectIndex.MT_PLAYER ? defaultColour :
-                    this.mo.info.doomednum !== -1 ? defaultColour :
-                    greyColour;
+                    (this.mo.info.flags & MFFlags.MF_SPECIAL) ? colourScheme.item :
+                    (this.mo.info.flags & MFFlags.MF_MISSILE) ? colourScheme.enemy :
+                    this.mo.type === MapObjectIndex.MT_PLAYER ? colourScheme.thing :
+                    this.mo.info.doomednum !== -1 ? colourScheme.thing :
+                    colourScheme.flat;
                 this.mesh.setColorAt(this.n, colour);
             }
             this.mesh.instanceColor.needsUpdate = true;

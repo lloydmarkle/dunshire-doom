@@ -180,33 +180,36 @@
     }
 </script>
 <script lang="ts">
-    import { Box3, BufferGeometry, Camera, Color, Frustum, LineSegments, Matrix4, Vector3 } from "three";
+    import { Box3, BufferGeometry, Camera, Frustum, LineSegments, Matrix4, Vector3 } from "three";
     import { T } from "@threlte/core";
     import { MapData, MapRuntime, type Bounds, type Seg, signedLineDistance, type SubSector, type TreeNode, type LineDef, type Sector } from "../../doom";
     import { LineMaterial, LineSegmentsGeometry } from 'three/examples/jsm/Addons';
     import { EventEmitter } from "../../doom/events";
+    import type { AutomapColourScheme } from "./Root.svelte";
 
     interface Props {
         map: MapRuntime;
+        colourScheme: AutomapColourScheme
         visLevel: number;
     }
-    let { map, visLevel }: Props = $props();
+    let { map, visLevel, colourScheme }: Props = $props();
 
     const automapSecret = 0x0020;
     const automapHide = 0x0080;
     const automapShow = 0x0100;
 
-    const computerMapColour = new Color(0.2, 0.2, 0.2);
-    const backgroundColour = new Color(0, 0, 0);
+    // visibility: 2 means visible (can be forced by cheat code), 1 is for computer map, 0 not visible
     // also palette[112] for found secrets? Game state doesn't currently track that anyway
-    const colourLine = (ld: LineDef) =>
-            (ld.flags & automapSecret) ? palette[176] :
-            (ld.left && ld.left.sector.zFloor === ld.left.sector.zCeil) ? palette[209] :
-            ld.right.sector.type === 9 || ld.left?.sector.type === 9 ? palette[254] :
-            !ld.left ? palette[176] :
-            (ld.left.sector.zFloor !== ld.right.sector.zFloor) ? palette[64] :
-            (ld.left.sector.zCeil !== ld.right.sector.zCeil) ? palette[231] :
-            palette[96];
+    const colourLine = (visibility: number, ld: LineDef) =>
+            (visibility === 0 || (ld.flags & automapHide && visibility < 2)) ? colourScheme.background :
+            visibility === 1 ? colourScheme.unseen :
+            (!ld.left || ld.flags & automapSecret) ? colourScheme.wall :
+            (ld.left && ld.left.sector.zFloor === ld.left.sector.zCeil) ? colourScheme.closed :
+            (ld.right.sector.type === 9 || ld.left.sector.type === 9) ? colourScheme.secret :
+            (ld.left.sector.zFloor !== ld.right.sector.zFloor) ? colourScheme.fdwall :
+            (ld.left.sector.zCeil !== ld.right.sector.zCeil) ? colourScheme.cdwall :
+            visLevel > 0 ? colourScheme.flat :
+            colourScheme.background;
 
     type MapUpdater = () => void;
     const linedefUpdaters = new Map<number, MapUpdater>();
@@ -220,16 +223,12 @@
         map.set(sector.num, list);
     }
 
-    const mapLinedefs = $derived(map.data.linedefs.filter(ld => !(ld.flags & automapHide)));
+    const mapLinedefs = $derived(map.data.linedefs);
     const vertexColours = $derived(new Float32Array((3 + 3) * mapLinedefs.length));
-    const palette = $derived(map.game.wad.palettes[0]);
     const points = $derived(mapLinedefs.map((ld, index) => {
         const updater = () => {
-            // visibility: 2 means visible (can be forced by cheat code), 1 is for computer map, 0 not visible
             const visibility = (ld.flags & automapShow) || map.automapLines.has(ld.num) ? 2 : visLevel;
-            const colour = visibility > 1 ? colourLine(ld) :
-                visibility === 1 ? computerMapColour :
-                backgroundColour;
+            const colour = colourLine(visibility, ld);
 
             vertexColours[index * 6 + 0] = vertexColours[index * 6 + 3] = colour.r;
             vertexColours[index * 6 + 1] = vertexColours[index * 6 + 4] = colour.g;

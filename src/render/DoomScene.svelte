@@ -129,7 +129,7 @@
 
 <Stats />
 
-<Automap {map} bind:pass={automapPass} />
+<Automap {map} {paused} bind:pass={automapPass} />
 
 {#if $renderMode === 'r2'}
     <R2 {map} {spriteSheet} />
