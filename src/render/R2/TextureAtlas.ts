@@ -20,6 +20,11 @@ export class TextureAtlas {
 
     constructor(private maxSize: number) {}
 
+    dispose() {
+        this.index.dispose();
+        this.texture.dispose();
+    }
+
     insertTexture(pic: Picture): [number, Picture] {
         if (!pic) {
             // this means a flat/wall has a texture that isn't in the wad. It shouldn't happen and yet...
@@ -59,7 +64,7 @@ export class TextureAtlas {
 export function findPacking(textures: [number, Picture][], maxSize: number) {
     // My iPhone XR says max texture size is 16K but if I do that, the webview uses 1GB of RAM and immediately crashes.
     // 8K is still 256MB RAM but apparently it's okay so have a hard coded limit here
-    for (const tSize of [1024, 2048, 4096, 8192]) {
+    for (const tSize of [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192]) {
         if (tSize > maxSize) {
             break;
         }
@@ -162,6 +167,11 @@ export class MapTextureAtlas {
     constructor(private wad: DoomWad, private atlas: TextureAtlas) {
         const data = this.atlas.insertTexture(new TransparentWindowTexture());
         this.textures.set(TransparentWindowTexture.TextureName, data);
+    }
+
+    dispose() {
+        this.atlas.dispose();
+        this.animation.dispose();
     }
 
     commit() {

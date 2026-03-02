@@ -9,7 +9,7 @@
 
     export let player: PlayerMapObject;
     const { maxHudScale, hudStyle, extendedHud } = useAppContext().settings;
-    const { viewSize } = useDoom();
+    const { viewSize, showAutomap } = useDoom();
 
     const yScale = (16 / 10) / (4 / 3);
     const { weapon, inventory } = player;
@@ -22,9 +22,10 @@
     $: hudTopOffset = $hudStyle !== 'top' ? '0px' :
         `calc(${hudHeight}px + 1rem + ${$extendedHud ? '2rem' : '0px'})`;
 
+    $: showExtendedHud = $extendedHud || $showAutomap;
     let timeText = formatTime(0);
     const tick = player.map.game.time.tick;
-    $: if ($extendedHud && $tick) {
+    $: if (showExtendedHud && $tick) {
         timeText = formatTime(player.map.game.time.elapsed);
     }
     function formatTime(dt: number) {
@@ -40,7 +41,7 @@
     let itemCount = 0;
     let secretCount = 0;
     const tickN = player.map.game.time.tickN;
-    $: if ($extendedHud && $tickN) {
+    $: if (showExtendedHud && $tickN) {
         killCount = player.stats.kills;
         itemCount = player.stats.items;
         secretCount = player.stats.secrets;
@@ -60,7 +61,7 @@
     style:--st-bg-offsetx="{offsetX}px"
     style:--st-scale="{scale}, {yScale * scale}"
 >
-    {#if $extendedHud}
+    {#if showExtendedHud}
         <div
             style:--stat-block-top={$hudStyle === 'bottom' ? "-.8rem" : "2rem"}
             style:--stat-block-flex-direction={$hudStyle === 'bottom' ? "column" : "column-reverse"}

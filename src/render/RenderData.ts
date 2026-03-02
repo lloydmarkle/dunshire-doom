@@ -33,13 +33,14 @@ export class MapTextures {
         }
     }
 
-    get(name: string, type: 'wall' | 'flat' | 'sprite') {
+    get(name: string, type: 'wall' | 'flat' | 'sprite' | 'gfx') {
         const cacheKey = type[0] + name;
         let texture = this.cache.get(cacheKey);
         if (texture === undefined && name) {
             const loadFn = type === 'wall' ? 'wallTextureData' :
                 type === 'flat' ? 'flatTextureData' :
-                'spriteTextureData';
+                type === 'sprite' ? 'spriteTextureData' :
+                'graphic';
             const data = this.wad[loadFn](name);
             if (data) {
                 const buffer = new Uint8ClampedArray(data.width * data.height * 4);

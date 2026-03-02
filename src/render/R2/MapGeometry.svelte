@@ -29,10 +29,10 @@
             dataCache.remove('mapGeometry');
         });
     }
-    const ta = dataCache.fetch('textureAtlas', () => new MapTextureAtlas(map.game.wad, new TextureAtlas(threlte.renderer.capabilities.maxTextureSize)));
+    const ta = dataCache.fetch('textureAtlas',
+        () => new MapTextureAtlas(map.game.wad, new TextureAtlas(threlte.renderer.capabilities.maxTextureSize)));
     const { geometry, skyGeometry, translucentGeometry } = dataCache.fetch('mapGeometry',
-        () => buildMapGeometry(ta, map, renderSectors),
-        geom => geom.dispose());
+        () => buildMapGeometry(ta, map, renderSectors));
     console.timeEnd('map-geo')
 
     const { material, distanceMaterial, depthMaterial, uniforms } = mapMeshMaterials(ta, lighting);

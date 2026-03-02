@@ -33,18 +33,19 @@
     let zoom = $state(500);
     let mapOffset = $state(new Vector3());
     let angle = $state(0);
+    let markIndex = 0;
     let marks = $state(new Array<Vertex>(10).fill(null));
 </script>
 <script lang="ts">
     import { Color, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Vector3, type Scene } from "three";
     import { HALF_PI, type MapRuntime, maxZ, type Vertex } from "../../doom";
     import { extend, T, useTask, useThrelte } from "@threlte/core";
-    import { Text } from '@threlte/extras'
     import { useFBO } from "@threlte/extras";
     import { LineSegments2, ShaderPass } from "three/examples/jsm/Addons";
     import { Pass } from "three/examples/jsm/postprocessing/Pass";
     import { expoIn } from "svelte/easing";
     import Things from "./Things.svelte";
+    import MapMarkers from "./MapMarkers.svelte";
     import PlayerArrow from "./PlayerArrow.svelte";
     import WallGeometry, { buildWallClipper } from "./WallGeometry.svelte";
     import { useAppContext, useDoom, type KeyMap } from "../DoomContext";
@@ -66,6 +67,7 @@
 
     $effect(() => {
         if (map) {
+            markIndex = 0;
             marks.fill(null);
             zoom = 500;
             mapOffset.copy(map.player.position);
@@ -173,9 +175,15 @@
         }, {} as { [key: string]: () => void });
 
     const activeKeys = $derived(buildKeyMap($keymap, {
-        'automap-marker': () => marks[marks.filter(m => m).length % 10] = { x: mapOffset.x, y: mapOffset.y },
-        'automap-clear': () => marks.fill(null),
-
+        'automap-marker': () => {
+            map.player.hudMessage.set(`Marked spot ${markIndex % 10}`);
+            marks[markIndex++ % 10] = { x: mapOffset.x, y: mapOffset.y };
+        },
+        'automap-clear': () => {
+            map.player.hudMessage.set(`All marks cleared`);
+            markIndex = 0;
+            marks.fill(null);
+        },
         'automap-grid': () => showGrid = !showGrid,
         'automap-toggle': () => $showAutomap = !$showAutomap,
         'automap-follow': () => {
@@ -260,6 +268,8 @@
             <BlockMap {map} />
         {/if}
 
+        <MapMarkers {marks} {angle} />
+
         {#if !followMode}
             <T.Mesh
                 geometry={new PlaneGeometry(4, 4)}
@@ -270,13 +280,5 @@
         {/if}
 
         <PlayerArrow player={map.player} color={colourScheme.player} style={visibilityOverride} />
-
-        {#each marks.filter(m => m) as mark, i}
-            <Text
-                text={i.toString()}
-                position.x={mark.x}
-                position.y={mark.y}
-            />
-        {/each}
     {/if}
 </T.Scene>
