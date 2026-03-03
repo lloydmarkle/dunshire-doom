@@ -91,7 +91,7 @@ export const createDefaultSettings = () => {
         ...controllerConfig,
         maxHudScale: writable(3),
         hudStyle: writable<'bottom' | 'top' | 'left' | 'right'>('bottom'),
-        automapColours: writable<'classic' | 'crispy' | 'boom'>('boom'),
+        automapColours: writable<'classic' | 'crispy' | 'boom' | 'zdoom'>('boom'),
         extendedHud: writable(false),
         visibleHudMessages: writable(1),
         simulate486: writable(false),
