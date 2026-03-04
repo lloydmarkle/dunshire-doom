@@ -152,7 +152,7 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
     // sure we get the correct mobj when looking at chaseTargetId and traceTargetId
     for (let i = data.map.things.length - 1; i >= 0; i--) {
         const thing = data.map.things[i];
-        let mo = new MapObject(map, thingSpec(thing.type), { x: thing.position.x, y: thing.position.y }, thing.direction);
+        let mo = new MapObject(map, thingSpec(map.game.wad, thing.type), { x: thing.position.x, y: thing.position.y }, thing.direction);
         if (thing.type === 0 && !restoredPlayer) {
             // player restore is a little different. Other mobjs are reset to default because they are
             // created fresh but players needs some properties to be reset manually

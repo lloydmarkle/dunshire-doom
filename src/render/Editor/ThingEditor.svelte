@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { thingSpec, type ThingSpec, MapRuntime, mapObjectInfo, MapObjectIndex } from "../../doom";
+    import { thingSpec, type ThingSpec, MapRuntime, MapObjectIndex } from "../../doom";
     import { useAppContext, useDoom } from "../DoomContext";
     import ThingSprite from "./ThingSprite.svelte";
     import { ToDegrees, ToRadians } from "../../doom";
@@ -40,7 +40,7 @@
     function changeType(th: ParialThingSpec) {
         map.destroy(thing);
         const pos = thing.position;
-        thing = map.spawn(mapObjectInfo.findIndex(e => e.doomednum === th.type), pos.x, pos.y);
+        thing = map.spawn(map.game.wad.mapObjectDefinitions.info.findIndex(e => e.doomednum === th.type), pos.x, pos.y);
         setDirection(thing.direction * ToDegrees)();
         $editor.selected = thing;
 
@@ -57,7 +57,7 @@
     }
 
     function editorThing(idx: any) {
-        const value = thingSpec(idx);
+        const value = thingSpec(map.game.wad, idx);
         const state = thing.states[value.mo.spawnstate];
         const sprite = state.spriteName;
         const frames = (sprite && wad.spriteFrames(sprite)) ?? [];

@@ -5,7 +5,7 @@ import { ToDegrees, ToRadians, ticksPerSecond } from "./math";
 import { PlayerMapObject, MapObject } from "./map-object";
 import { sectorChangeFunctions, pusherAction, sectorLightAnimations, triggerSpecial, type SpecialDefinition, type TriggerType, type SectorChanger } from "./specials";
 import { type Game, type GameTime } from "./game";
-import { mapObjectInfo, MapObjectIndex, MFFlags, SoundIndex } from "./doom-things-info";
+import { MapObjectIndex, MFFlags, SoundIndex } from "./doom-things-info";
 import { thingSpec, inventoryWeapon } from "./things";
 import type { Sprite } from "./sprite";
 import { EventEmitter } from "./events";
@@ -254,15 +254,15 @@ export class MapRuntime {
         }
 
         const type = thing.type === 1 ? MapObjectIndex.MT_PLAYER :
-            mapObjectInfo.findIndex(e => e.doomednum === thing.type);
+            this.game.wad.gameDefinitions.info.findIndex(e => e.doomednum === thing.type);
         if (type === -1) {
             console.warn('unable to spawn thing type', thing.type);
             return;
         }
         // always spawn special things (players and teleports) even with skipInitialSpawn
         const allowSpawnMode = (this.game.settings.spawnMode.val === 'everything'
-            || (this.game.settings.spawnMode.val === 'players-only' && thingSpec(type).class === 'S')
-            || (this.game.settings.spawnMode.val === 'items-only' && thingSpec(type).class !== 'M'));
+            || (this.game.settings.spawnMode.val === 'players-only' && thingSpec(this.game.wad, type).class === 'S')
+            || (this.game.settings.spawnMode.val === 'items-only' && thingSpec(this.game.wad, type).class !== 'M'));
         if (!allowSpawnMode) {
             return;
         }
@@ -280,7 +280,7 @@ export class MapRuntime {
     }
 
     spawn(moType: MapObjectIndex, x: number, y: number, z?: number, direction?: number) {
-        let mobj = new MapObject(this, thingSpec(moType), { x, y }, direction ?? 0);
+        let mobj = new MapObject(this, thingSpec(this.game.wad, moType), { x, y }, direction ?? 0);
         mobj.initializeStateMachine();
         if (z !== undefined) {
             mobj.position.z = z;

@@ -1,4 +1,4 @@
-import { ActionIndex, MapObjectIndex, mapObjectInfo, type MapObjectInfo } from '../doom-things-info';
+import { ActionIndex, MapObjectIndex, type MapObjectInfo } from '../doom-things-info';
 import type { MapObject} from '../map-object';
 import { weaponItems, weaponActions } from './weapons';
 import { monsters, monsterActions, monsterAiActions, monsterMoveActions } from './monsters';
@@ -9,6 +9,7 @@ import { obstacles, actions as obstacleActions } from './obstacles';
 import { decorations } from './decorations';
 import { other } from './other';
 import type { PickupFunction } from './pickup';
+import type { DoomWad } from '../wad/doomwad';
 
 export { inventoryWeapon, weaponTop, PlayerWeapon } from './weapons';
 
@@ -34,12 +35,13 @@ export interface ThingSpec extends ThingType {
     moType: MapObjectIndex;
 }
 
+// TODO: Maybe this should be part of loadGameDefinitions?
 const specCache: { [key in MapObjectIndex]?: ThingSpec } = {};
 const things = [monsters, weaponItems, ammunitions, items, powerups, keys, obstacles, decorations, other].flat();
-export function thingSpec(moType: MapObjectIndex): ThingSpec {
+export function thingSpec(wad: DoomWad, moType: MapObjectIndex): ThingSpec {
     let spec = specCache[moType];
     if (!spec) {
-        const mo = mapObjectInfo[moType];
+        const mo = wad.gameDefinitions.info[moType];
         // TODO: changes needed to support coop
         const t = moType === MapObjectIndex.MT_PLAYER ? other[0]
             : things.find(e => e.type === mo.doomednum);

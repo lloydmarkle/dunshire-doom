@@ -1,7 +1,8 @@
 import { type Picture, type Palette, PatchPicture, LumpPicture, FlatPicture } from './picture.ts';
 import { Color } from 'three';
 import { dword, int16, lumpString, pnamesLump, textureLump, word, type Lump, type Texture, type WadFile } from './wadfile.ts';
-import { mapObjectInfo, SoundIndex, states } from '../doom-things-info.ts';
+import { SoundIndex } from '../doom-things-info.ts';
+import { loadGameDefinitions } from './game-definitions.ts';
 
 interface SpriteFrame {
     name: string;
@@ -29,6 +30,7 @@ export class DoomWad {
     private switchWalls: string[][];
     readonly animatedFlats = new Map<string, TextureAnimation>();
     readonly animatedWalls = new Map<string, TextureAnimation>();
+    readonly gameDefinitions: ReturnType<typeof loadGameDefinitions>;
 
     get mapNames() { return [...this.mapLumps.keys()]; }
     get isIWAD() {
@@ -91,6 +93,8 @@ export class DoomWad {
         this.textureData = [...textures.values()];
         this.spriteLumps = [...sprites.values()];
         this.flatLumps = [...flats.values()];
+
+        this.gameDefinitions = loadGameDefinitions(this);
 
         // https://doomwiki.org/wiki/PLAYPAL
         const playpal = this.lumpByName('PLAYPAL');
@@ -342,10 +346,6 @@ export class DoomWad {
             }
         }
         return null;
-    }
-
-    mapObjectDefinitions() {
-        return { states, info: mapObjectInfo };
     }
 }
 

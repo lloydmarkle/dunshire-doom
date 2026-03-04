@@ -358,7 +358,7 @@ export class MapObject {
     lastPlayerCheck = 0;
     stateIndex = StateIndex.S_NULL;
     stateTics = 0;
-    get states() { return this.map.game.wad.mapObjectDefinitions().states }
+    get states() { return this.map.game.wad.gameDefinitions.states }
 
     readonly canSectorChange: (sector: Sector, zFloor: number, zCeil: number) => boolean;
     readonly sectorChanged: (sector: Sector) => void;
@@ -744,7 +744,7 @@ export class PlayerMapObject extends MapObject {
     private pendingMusicChange: [string, number] = null;
 
     constructor(readonly inventory: Store<PlayerInventory>, mobj: MapObject) {
-        super(mobj.map, thingSpec(MapObjectIndex.MT_PLAYER), mobj.position, mobj.direction);
+        super(mobj.map, thingSpec(mobj.map.game.wad, MapObjectIndex.MT_PLAYER), mobj.position, mobj.direction);
 
         const base = this.sectorChanged;
         (this as any).sectorChanged = (sec: Sector) => {

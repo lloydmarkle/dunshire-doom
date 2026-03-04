@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { PlayerMapObject } from "../../doom";
-    import { MapObjectIndex, SoundIndex, mapObjectInfo } from "../../doom";
+    import { MapObjectIndex, SoundIndex } from "../../doom";
     import { tweened } from "svelte/motion";
     import { idfa, idkfa, idclev, idmus, idchoppers, idbeholdAllMap, idbeholdBerserk, idbeholdInvisible, idbeholdInvulnerable, idbeholdLiteAmp, idbeholdRadiation } from "../Controls/KeyboardCheatControls";
     import { useAppContext } from "../DoomContext";
@@ -19,7 +19,7 @@
         const tw = tweened(player.health);
         tw.subscribe(v => player.health = v);
         tw.set(100, { duration: 2000 });
-        const mInfo = mapObjectInfo[MapObjectIndex.MT_PLAYER];
+        const mInfo = player.map.game.wad.mapObjectDefinitions.info[MapObjectIndex.MT_PLAYER];
         player.setState(mInfo.spawnstate);
         player.info.height = mInfo.height;
         player.info.flags = mInfo.flags;
