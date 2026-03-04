@@ -10,6 +10,7 @@ import { decorations } from './decorations';
 import { other } from './other';
 import type { PickupFunction } from './pickup';
 import type { DoomWad } from '../wad/doomwad';
+import { extraActions } from './extra-states';
 
 export { inventoryWeapon, weaponTop, PlayerWeapon } from './weapons';
 
@@ -55,6 +56,7 @@ const actions = {
     ...obstacleActions,
     ...monsterActions,
     [ActionIndex.A_BFGSpray]: weaponActions[ActionIndex.A_BFGSpray],
+    ...extraActions,
 }
 export const stateChangeAction = (action: ActionIndex, mobj: MapObject) => {
     // disable ai actions based on setting (but we must not disable BOSSPIT because that is the thing that triggers the MAP30 spawning)

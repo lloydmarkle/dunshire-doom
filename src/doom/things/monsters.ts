@@ -429,7 +429,7 @@ export const monsterMoveActions: ActionMap = {
     },
 }
 
-function faceTarget(mobj: MapObject, target: MapObject) {
+export function faceTarget(mobj: MapObject, target: MapObject) {
     mobj.info.flags &= ~MFFlags.MF_AMBUSH;
     let angle = angleBetween(mobj, target);
     if (target.info.flags & MFFlags.MF_SHADOW) {
@@ -1114,7 +1114,7 @@ function maxFloorChange(mobj: MapObject, move: Vector3, radius: number) {
     return (highestZFloor - lowestZFloor);
 }
 
-function canMeleeAttack(mobj: MapObject, target: MapObject) {
+export function canMeleeAttack(mobj: MapObject, target: MapObject) {
     const dist = mobj.position.distanceTo(target.position);
     // hmmm... why 20?
     if (dist >= meleeRange - 20 + target.info.radius) {

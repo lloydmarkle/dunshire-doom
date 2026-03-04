@@ -45,6 +45,7 @@ describe('wad', () => {
             expect(pd2Wad.gameDefinitions.states[1044].tics).to.equal(-1);
             expect(pd2Wad.gameDefinitions.states[1044].misc1).to.equal(1045);
             expect(pd2Wad.gameDefinitions.states[1044].misc2).to.equal(200);
+            expect(pd2Wad.gameDefinitions.states[1044].action).to.equal(ActionIndex.A_RandomJump);
         });
     });
 });

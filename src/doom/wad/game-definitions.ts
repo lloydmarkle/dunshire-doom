@@ -57,6 +57,10 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[])
         let [frame, index, action] = tokens()
         while (frame === 'frame' && !isNaN(index) && action?.length) {
             i += 1;
+
+            if (!lcActions.get('a_' + action) && action !== 'null') {
+                console.warn('missing codeptr: a_' + action);
+            }
             const newAction = lcActions.get('a_' + action) ?? ActionIndex.NULL;
             if (states[index]) {
                 states[index].action = newAction;

@@ -1526,6 +1526,10 @@ export enum ActionIndex {
 	A_SpawnSound,
 	A_SpawnFly,
 	A_BrainExplode,
+	// Now we get into source port code pointers
+	A_Detonate,
+	A_RandomJump,
+	A_Scratch,
 }
 
 export const states = [
