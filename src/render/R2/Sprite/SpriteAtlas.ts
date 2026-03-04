@@ -1,5 +1,5 @@
 import { DataTexture, FloatType, NearestFilter, RGBAIntegerFormat, ShortType } from "three";
-import { DoomWad, SpriteNames, states, type Picture } from "../../../doom";
+import { DoomWad, SpriteNames, type Picture } from "../../../doom";
 import { findNearestPower2, findPacking } from "../TextureAtlas";
 
 export class SpriteSheet {
@@ -86,7 +86,7 @@ export class SpriteSheet {
         }
 
         // assign State.spriteIndex:
-        for (const state of states) {
+        for (const state of wad.gameDefinitions.states) {
             if (spriteFrames[state.spriteName]) {
                 state.spriteIndex = spriteFrames[state.spriteName][state.frame & 0x7fff];
             }

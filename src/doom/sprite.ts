@@ -1,4 +1,4 @@
-import { StateIndex, states, type State } from "./doom-things-info";
+import { StateIndex, type State } from "./doom-things-info";
 import { MapObject } from "./map-object";
 import { stateChangeAction } from "./things";
 

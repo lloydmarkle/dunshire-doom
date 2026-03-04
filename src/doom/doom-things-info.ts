@@ -1200,7 +1200,7 @@ export interface MapObjectInfo {
 	raisestate: StateIndex,
 }
 
-const createMapObjectInfo = (
+export const createMapObjectInfo = (
 	doomednum: number,
 	spawnstate: StateIndex,
 	spawnhealth: number,

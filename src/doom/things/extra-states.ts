@@ -1,4 +1,4 @@
-import { ActionIndex } from "../doom-things-info";
+import { ActionIndex, MapObjectIndex } from "../doom-things-info";
 import type { MapObject } from "../map-object";
 import { canMeleeAttack, faceTarget } from "./monsters";
 import { radiusDamage } from "./obstacles";

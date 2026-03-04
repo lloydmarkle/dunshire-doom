@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { ActionIndex, DoomWad, WadFile } from "../../doom";
+import { ActionIndex, DoomWad, MFFlags, WadFile } from "../../doom";
 import { expect } from 'chai';
 
 const loadWad = (wadNames: string[]) => {
@@ -47,5 +47,26 @@ describe('wad', () => {
             expect(pd2Wad.gameDefinitions.states[1044].misc2).to.equal(200);
             expect(pd2Wad.gameDefinitions.states[1044].action).to.equal(ActionIndex.A_RandomJump);
         });
+
+        it('dehacked new frames fill in gaps', () => {
+            expect(pd2Wad.gameDefinitions.states[967].spriteName).to.not.be.null
+        });
+
+        it('dehacked thing blocks customizes mobj info', () => {
+            expect(pd2Wad.gameDefinitions.info[42].radius).to.eq(32);
+            expect(pd2Wad.gameDefinitions.info[42].painsound).to.eq(92);
+            expect(pd2Wad.gameDefinitions.info[42].deathsound).to.eq(92);
+            expect(pd2Wad.gameDefinitions.info[42].mass).to.eq(1_000_000);
+        });
+
+        it('dehacked creates new things in mobj info', () => {
+            expect(pd2Wad.gameDefinitions.info[139].radius).to.eq(20);
+            expect(pd2Wad.gameDefinitions.info[139].height).to.eq(60);
+            expect(pd2Wad.gameDefinitions.info[139].mass).to.eq(200);
+        });
+
+        it('dehacked thing sets flags', () => {
+            expect(pd2Wad.gameDefinitions.info[123].flags).to.equal(MFFlags.MF_NOGRAVITY | MFFlags.MF_SPAWNCEILING);
+        })
     });
 });
