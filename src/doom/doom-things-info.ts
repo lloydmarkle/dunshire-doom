@@ -1171,7 +1171,7 @@ export interface State {
 	spriteIndex: number;
 }
 
-const createState = (sprite: SpriteIndex, frame: number, tics: number, action: ActionIndex, nextState: StateIndex, misc1: number, misc2: number): State =>
+export const createState = (sprite: SpriteIndex, frame: number, tics: number, action: ActionIndex, nextState: StateIndex, misc1: number, misc2: number): State =>
 	({ spriteName: SpriteNames[sprite], frame, tics, action, nextState, misc1, misc2, spriteIndex: 0 });
 
 export interface MapObjectInfo {

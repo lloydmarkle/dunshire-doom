@@ -341,7 +341,7 @@ describe('linedef specials (E2M2)', () => {
     });
 });
 
-describe('stair builders (various maps/wads)', () => {
+describe('stair builders (various maps)', () => {
     it('special 8 builds stairs', () => {
         const { game, map } = initGame('doom.wad', 'E2M2');
         const steps = map.data.sectors.filter(e => e.num >= 93 && e.num <= 98);
