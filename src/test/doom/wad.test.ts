@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { DoomWad, WadFile } from "../../doom";
+import { ActionIndex, DoomWad, WadFile } from "../../doom";
 import { expect } from 'chai';
 
 const loadWad = (wadNames: string[]) => {
@@ -17,6 +17,12 @@ describe('wad', () => {
             const wad = loadWad(['doom']);
             expect(wad.gameDefinitions.states.length).to.equal(967)
             expect(wad.gameDefinitions.info.length).to.equal(137)
+        });
+
+        it('dehacked [CODEPTR] changes code pointers', () => {
+            const wad = loadWad(['doom2', 'PD2']);
+            expect(wad.gameDefinitions.states[6].action).to.equal(ActionIndex.A_Saw);
+            expect(wad.gameDefinitions.states[93].action).to.equal(ActionIndex.A_Scream);
         });
     });
 });
