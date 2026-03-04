@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { thingSpec, type ThingSpec, states, SpriteNames, MapRuntime, mapObjectInfo, MapObjectIndex } from "../../doom";
+    import { thingSpec, type ThingSpec, MapRuntime, mapObjectInfo, MapObjectIndex } from "../../doom";
     import { useAppContext, useDoom } from "../DoomContext";
     import ThingSprite from "./ThingSprite.svelte";
     import { ToDegrees, ToRadians } from "../../doom";
@@ -58,7 +58,7 @@
 
     function editorThing(idx: any) {
         const value = thingSpec(idx);
-        const state = states[value.mo.spawnstate];
+        const state = thing.states[value.mo.spawnstate];
         const sprite = state.spriteName;
         const frames = (sprite && wad.spriteFrames(sprite)) ?? [];
         const text = `${value.description} (${value.type})`;
@@ -92,7 +92,7 @@
 <h3>Thing <NumberChooser num={thing.id} on:select={changeThing} /></h3>
 <div class="relative">
     <button class="btn flex flex-col" on:click={toggleSelector}>
-        <ThingSprite frames={frames} state={states[thing.info.spawnstate]} text={thing.description} />
+        <ThingSprite frames={frames} state={thing.states[thing.info.spawnstate]} text={thing.description} />
     </button>
     {#if showOptions}
     <div class="relative h-0">

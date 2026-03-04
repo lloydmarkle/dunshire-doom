@@ -27,7 +27,7 @@ const stateSprite = (() => {
     };
 })();
 
-export type SpriteState = { stateIndex: StateIndex, stateTics: number };
+export type SpriteState = { readonly states: State[], stateIndex: StateIndex, stateTics: number };
 export const stateMachine = <T extends SpriteState>(
     setState: (m: T, stateIndex: StateIndex, ticOffset?: number) => void,
 ) => ({
@@ -38,11 +38,11 @@ export const stateMachine = <T extends SpriteState>(
         }
         m.stateTics -= 1;
         if (m.stateTics === 0) {
-            setState(m, states[m.stateIndex].nextState);
+            setState(m, m.states[m.stateIndex].nextState);
         }
     },
     sprite: (m: T, sprite?: Sprite) =>
-        stateSprite(states[m.stateIndex], m.stateTics, sprite),
+        stateSprite(m.states[m.stateIndex], m.stateTics, sprite),
 });
 
 export const mobjStateMachine = stateMachine<MapObject>(
@@ -54,7 +54,7 @@ export const mobjStateMachine = stateMachine<MapObject>(
                 mo.map.destroy(mo);
                 return;
             }
-            state = states[stateIndex];
+            state = mo.states[stateIndex];
             mo.stateTics = state.tics;
             stateChangeAction(state.action, mo);
             stateIndex = state.nextState;

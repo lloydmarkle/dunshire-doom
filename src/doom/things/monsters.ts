@@ -1,5 +1,5 @@
 import type { ThingType } from '.';
-import { ActionIndex, MFFlags, MapObjectIndex, SoundIndex, StateIndex, states } from '../doom-things-info';
+import { ActionIndex, MFFlags, MapObjectIndex, SoundIndex, StateIndex } from '../doom-things-info';
 import { angleBetween, MapObject, xyDistanceBetween, maxStepSize, maxFloatSpeed } from '../map-object';
 import { EIGHTH_PI, HALF_PI, QUARTER_PI, ToRadians, normalizeAngle, signedLineDistance, sweepAABBAABB, sweepAABBLine, xyDistSqr } from '../math';
 import { hasLineOfSight, radiusDamage } from './obstacles';
@@ -99,7 +99,7 @@ const doom2BossActions: ActionMap = {
 
         const missile = shootMissile(mobj, target, MapObjectIndex.MT_SPAWNSHOT);
         missile.chaseTarget = target;
-        missile.reactiontime = Math.floor((target.position.y - mobj.position.y) / missile.velocity.y / states[missile.info.spawnstate].tics);
+        missile.reactiontime = Math.floor((target.position.y - mobj.position.y) / missile.velocity.y / missile.states[missile.info.spawnstate].tics);
         mobj.map.game.playSound(SoundIndex.sfx_bospit);
     },
 	[ActionIndex.A_SpawnSound]: mobj => {

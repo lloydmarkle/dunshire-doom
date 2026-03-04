@@ -1,6 +1,6 @@
 import { Euler, Vector2, Vector3 } from "three";
 import type { ThingType } from ".";
-import { ActionIndex, MFFlags, MapObjectIndex, SoundIndex, StateIndex, states, type State } from "../doom-things-info";
+import { ActionIndex, MFFlags, MapObjectIndex, SoundIndex, StateIndex } from "../doom-things-info";
 import { store } from "../store";
 import { HALF_PI, QUARTER_PI, ticksPerSecond } from '../math';
 import { PlayerMapObject, type PlayerInventory, MapObject, angleBetween, missileMover } from '../map-object';
@@ -26,13 +26,12 @@ export interface InventoryWeapon {
 
 const weaponStateMachine = (player: PlayerMapObject, weapon: PlayerWeapon) => {
     const sm = stateMachine((ws: SpriteState, stateIndex: StateIndex, ticOffset = 0) => {
-        let state: State;
         do {
             ws.stateIndex = stateIndex;
             if (stateIndex === StateIndex.S_NULL) {
                 return;
             }
-            state = states[stateIndex];
+            let state = player.states[stateIndex];
             ws.stateTics = state.tics;
             weaponActions[state.action]?.(player, weapon);
             stateIndex = state.nextState;
@@ -42,6 +41,7 @@ const weaponStateMachine = (player: PlayerMapObject, weapon: PlayerWeapon) => {
 
     const sprite = createSprite();
     let ws = {
+        states: player.states,
         stateIndex: StateIndex.S_NULL,
         stateTics: 0,
         set: (idx: StateIndex, ticOffset = 0) => sm.set(ws, idx, ticOffset),

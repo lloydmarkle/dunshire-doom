@@ -1,7 +1,7 @@
 import { type Picture, type Palette, PatchPicture, LumpPicture, FlatPicture } from './picture.ts';
-import { Color, SRGBColorSpace } from 'three';
+import { Color } from 'three';
 import { dword, int16, lumpString, pnamesLump, textureLump, word, type Lump, type Texture, type WadFile } from './wadfile.ts';
-import { SoundIndex } from '../doom-things-info.ts';
+import { mapObjectInfo, SoundIndex, states } from '../doom-things-info.ts';
 
 interface SpriteFrame {
     name: string;
@@ -342,6 +342,10 @@ export class DoomWad {
             }
         }
         return null;
+    }
+
+    mapObjectDefinitions() {
+        return { states, info: mapObjectInfo };
     }
 }
 

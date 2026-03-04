@@ -1,8 +1,8 @@
 import { store, type Store } from "./store";
 import { thingSpec } from "./things";
-import { StateIndex, MFFlags, type MapObjectInfo, MapObjectIndex, SoundIndex, states } from "./doom-things-info";
+import { StateIndex, MFFlags, type MapObjectInfo, MapObjectIndex, SoundIndex } from "./doom-things-info";
 import { Vector3 } from "three";
-import { HALF_PI, signedLineDistance, type Vertex, randInt, tickTime, ticksPerSecond, sweepAABBLine } from "./math";
+import { HALF_PI, signedLineDistance, type Vertex, randInt, ticksPerSecond, sweepAABBLine } from "./math";
 import { hittableThing, type Sector, type TraceHit, hitSkyFlat, hitSkyWall, type TraceParams, type Block, baseMoveTrace, type BlockRegion, zeroVec } from "./map-data";
 import { type GameTime } from "./game";
 import { mobjStateMachine } from "./sprite";
@@ -358,6 +358,7 @@ export class MapObject {
     lastPlayerCheck = 0;
     stateIndex = StateIndex.S_NULL;
     stateTics = 0;
+    get states() { return this.map.game.wad.mapObjectDefinitions().states }
 
     readonly canSectorChange: (sector: Sector, zFloor: number, zCeil: number) => boolean;
     readonly sectorChanged: (sector: Sector) => void;
@@ -498,7 +499,7 @@ export class MapObject {
         (this as any).applyPositionChanged = () => {};
     }
 
-    get spriteTime() { return 1 / states[this.stateIndex].tics; }
+    get spriteTime() { return 1 / this.states[this.stateIndex].tics; }
     get spriteCompletion() { return 1 - this.stateTics * this.spriteTime; }
 
     tick() {
