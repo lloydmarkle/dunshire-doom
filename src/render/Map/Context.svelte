@@ -1,36 +1,44 @@
 <script lang="ts" module>
-    export type MapDataCache = typeof dataCache;
-    const dataCache = (() => {
-        const cache = new Map<string, { data: any, dispose: () => void }>();
+    export class MapDataCache {
+        private cache = new Map<string, any>();
 
-        const validate = (key: string) => {
-            if (key !== cache.get('$key')?.data) {
-                cache.values().forEach(v => v.dispose?.());
-                cache.clear();
-                cache.set('$key', { data: key, dispose: null });
+        constructor(other?: MapDataCache) {
+            if (other) {
+                this.cache = other.cache;
+                other.cache = new Map();
             }
         }
 
-        const fetch = <T>(key: string, create: () => T, dispose?: (t: T) => void): T => {
-            let item = cache.get(key);
+        dispose() {
+            this.cache.values().forEach(v => v?.dispose?.());
+            this.cache.clear();
+        }
+
+        fetch<T>(key: string, create: () => T): T {
+            let item = this.cache.get(key);
             if (!item) {
-                let data = create();
-                item = { data, dispose: dispose ? () => dispose(data) : null };
-                cache.set(key, item);
+                item = create();
+                this.cache.set(key, item);
             }
-            return item.data;
+            return item;
         }
 
-        const remove = (key: string) => {
-            const item = cache.get(key);
-            item?.dispose?.();
-            cache.delete(key);
+        remove(key: string) {
+            this.cache.get(key)?.dispose?.();
+            this.cache.delete(key);
         }
+    }
 
-        return { validate, remove, fetch };
+    const mapDataCache = (() => {
+        let lastCacheKey = '';
+        let lastCache = new MapDataCache();
+        return (map: MapRuntime) => {
+            const key = map ? map.name + ':' + map.game.wad.name : null;
+            lastCache = new MapDataCache(lastCacheKey === key ? lastCache : null);
+            lastCacheKey = key;
+            return lastCache;
+        };
     })();
-
-    export const clearCache = () => dataCache.validate(null);
 
     export const useDoomMap = (): {
         map: MapRuntime,
@@ -41,14 +49,16 @@
     } => getContext('doom-map');
 </script>
 <script lang="ts">
-    import { getContext, setContext } from "svelte";
+    import { getContext, onDestroy, setContext } from "svelte";
     import { store, type MapRuntime, type Store } from "../../doom";
     import { buildRenderSectors, type RenderSector } from "../RenderData";
     import { Color, Euler, Vector3 } from "three";
 
     export let map: MapRuntime;
 
-    dataCache.validate(map ? map.name + ':' + map.game.wad.name : null);
+    const dataCache = mapDataCache(map);
+    onDestroy(() => dataCache.dispose());
+
     const renderSectors = map ? dataCache.fetch('renderSectors', () => buildRenderSectors(map.game.wad, map)) : [];
 
     const camera = {
