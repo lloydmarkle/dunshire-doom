@@ -250,7 +250,7 @@
 
     const geometry = $derived(new LineSegmentsGeometry().fromLineSegments(new LineSegments(new BufferGeometry().setFromPoints(points))));
     $effect(() => {
-        if (map) {
+        if (map || visLevel) {
             map.data.linedefs.forEach(linedefUpdated);
         }
     });
