@@ -6,6 +6,7 @@ export class SpriteSheet {
     readonly uvIndex: DataTexture;
     readonly spriteInfo: DataTexture;
     readonly sheet: DataTexture;
+    readonly heightByIndex = new Map<number, number>();
 
     constructor(wad: DoomWad, maxSize: number) {
         const sprites = SpriteNames.map(sprite => wad.spriteFrames(sprite).flat().flat().map(f => ({ ...f, sprite }))).flat();
@@ -65,6 +66,7 @@ export class SpriteSheet {
         for (const tx of packing) {
             tx.pic.toAtlasBuffer(texture.image.data, tSize, tx.x, tx.y);
 
+            this.heightByIndex.set(tx.idx, tx.pic.height);
             tAtlas.image.data[0 + tx.idx * 4] = tx.x / tSize;
             tAtlas.image.data[1 + tx.idx * 4] = tx.y / tSize;
             tAtlas.image.data[2 + tx.idx * 4] = (tx.x + tx.pic.width) / tSize;
@@ -85,7 +87,7 @@ export class SpriteSheet {
             }
         }
 
-        // assign State.spriteIndex:
+        // assign State.spriteIndex
         for (const state of wad.gameDefinitions.states) {
             if (spriteFrames[state.spriteName]) {
                 state.spriteIndex = spriteFrames[state.spriteName][state.frame & 0x7fff];

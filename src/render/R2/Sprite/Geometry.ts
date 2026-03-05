@@ -30,16 +30,19 @@ const floatBufferFrom = (items: number[], vertexCount: number) => {
 
 // temporary variables for positioning instanced geometry
 const mat = new Matrix4();
+const p = new Vector3();
 const q = new Quaternion();
 const s = new Vector3();
 
 class RenderSprite {
     private lastSector: Sector = null;
-    private lastZ = 0
+    private lastZ = 0;
+    private spriteOffsetZ = 0;
     private isPlayer: boolean;
     private fixedSpriteFlags: number;
 
     constructor(
+        private spriteSheet: SpriteSheet,
         readonly idx: number, public mo: MapObject,
         private mesh: InstancedMesh, private n: number,
         private env: { camera: string },
@@ -57,6 +60,12 @@ class RenderSprite {
     updateSprite(sprite: Sprite) {
         this.mesh.geometry.attributes.texN.array[this.n * 2] = sprite.spriteIndex;
 
+        // things that spawn on the ceiling have a height for collision detection but for rendering, we want to offset
+        // by the actual height of the sprite. Note: assume monsters height box matches sprite height so don't offset them
+        if (!this.mo.isMonster && this.mo.info.flags & MFFlags.MF_SPAWNCEILING) {
+            this.spriteOffsetZ = this.mo.info.height - this.spriteSheet.heightByIndex.get(sprite.spriteIndex);
+        }
+
         // rendering flags
         this.mesh.geometry.attributes.texN.array[this.n * 2 + 1] = (
             this.fixedSpriteFlags
@@ -72,7 +81,7 @@ class RenderSprite {
         this.mesh.geometry.attributes.motion.array[this.n * 4 + 2] = this.mo.map.game.time.tick.val;
         this.mesh.geometry.attributes.motion.array[this.n * 4 + 3] = this.mo.direction;
         this.mesh.geometry.attributes.motion.needsUpdate = true;
-    };
+    }
 
     updatePosition() {
         // use a fixed size so that inspector can hit objects (in material, we'll have to scale by 1/size)
@@ -81,7 +90,9 @@ class RenderSprite {
             // hide player
             s.set(0, 0, 0);
         }
-        this.mesh.setMatrixAt(this.n, mat.compose(this.mo.position, q, s));
+
+        p.set(this.mo.position.x, this.mo.position.y, this.mo.position.z + this.spriteOffsetZ);
+        this.mesh.setMatrixAt(this.n, mat.compose(p, q, s));
         this.mesh.instanceMatrix.needsUpdate = true;
 
         if (this.lastSector !== this.mo.sector) {
@@ -189,7 +200,7 @@ export function createSpriteGeometry(spriteSheet: SpriteSheet, material: SpriteM
         // NB: count will not decrease because removed items may not be at the end of the list
         mesh.count = Math.max(n + 1, mesh.count);
 
-        const rInfo = new RenderSprite(idx, mo, mesh, n, env);
+        const rInfo = new RenderSprite(spriteSheet, idx, mo, mesh, n, env);
         rInfo.updateSprite(mobjStateMachine.sprite(mo));
         rInfo.updatePosition();
         rmobjs.set(mo.id, rInfo);
