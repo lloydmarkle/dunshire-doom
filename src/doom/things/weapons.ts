@@ -36,7 +36,9 @@ const weaponStateMachine = (player: PlayerMapObject, weapon: PlayerWeapon) => {
             weaponActions[state.action]?.(player, weapon);
             stateIndex = state.nextState;
         } while (!ws.stateTics)
-        ws.stateTics = Math.max(0, ws.stateTics + ticOffset);
+        if (ticOffset) {
+            ws.stateTics = Math.max(0, ws.stateTics + ticOffset);
+        }
     });
 
     const sprite = createSprite();

@@ -70,7 +70,7 @@ export interface RNG {
 
 export class TableRNG implements RNG {
     get index() { return this._index; }
-    constructor(private _index = 0) {}
+    constructor(private _index = Math.floor(Math.random() * rngTable.length)) {}
 
     real() {
         this._index = (this._index + 1) & 0xff;
