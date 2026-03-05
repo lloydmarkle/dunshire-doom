@@ -42,7 +42,7 @@ const weaponStateMachine = (player: PlayerMapObject, weapon: PlayerWeapon) => {
     });
 
     const sprite = createSprite();
-    let ws = {
+    const ws = {
         states: player.states,
         stateIndex: StateIndex.S_NULL,
         stateTics: 0,
