@@ -2,9 +2,8 @@
 import { type MapObject, PlayerMapObject } from "./map-object";
 import { MFFlags, MapObjectIndex, SoundIndex, StateIndex } from "./doom-things-info";
 import type { MapRuntime } from "./map-runtime";
-import { zeroVec, type LineDef, type Sector, type LineTraceHit, type TraceParams, baseMoveTrace } from "./map-data";
+import { zeroVec, type LineDef, type Sector, type TraceParams, baseMoveTrace } from "./map-data";
 import { _T, type MessageId } from "./text";
-import { findMoveBlocker } from "./things/monsters";
 import { Matrix4, Vector3 } from "three";
 
 // why functions? To get around lexical scoping rules. I could also use function instead of arrows
@@ -377,7 +376,7 @@ export function triggerSpecial(mobj: MapObject, linedef: LineDef, trigger: Trigg
     } else if (linedef.special >= 0x3800 && linedef.special < 0x3c00) {
         // generalized locked doors
         const doorFunction = (['openWaitClose', 'openAndStay'] as DoorFunction[])[(linedef.special & 0x0020) >> 5];
-        const differentiateSkullKeys = Boolean((linedef.special & 0x0200) >> 9);
+        const differentiateSkullKeys = !Boolean((linedef.special & 0x0200) >> 9);
         const keys = [
             '*', 'R', 'B', 'Y', 'r', 'b', 'y', (differentiateSkullKeys ? 'RBYrby' : 'RBY'),
         ][(linedef.special & 0x01c0) >> 6];
@@ -845,9 +844,6 @@ const createDoorAction =
         mobj.map.game.playSound(SoundIndex.sfx_oof);
         return;
     }
-    if (!def.repeatable) {
-        linedef.special = 0; // one time action so clear special
-    }
 
     // TODO: I really don't love the "DoorFunction" as a string. It might be fun to try to break it down into smaller functions to control start/stop actions
     // TODO: interpolate (actually, this needs to be solved in a general way for all moving things)
@@ -874,6 +870,10 @@ const createDoorAction =
         sector.specialData = def.makeState(mobj.map, sector);
         mobj.map.actions.add(sector.specialData);
         playDoorSound(mobj.map, sector);
+    }
+
+    if (triggered && !def.repeatable) {
+        linedef.special = 0; // one time action so clear special
     }
     return triggered ? def : undefined;
 };
@@ -917,9 +917,6 @@ const flatMoverAction =
     if (mobj.isMonster && !def.monsterTrigger) {
         return;
     }
-    if (!def.repeatable) {
-        linedef.special = 0;
-    }
 
     let triggered = false;
     const sectors = (mobj.map.sectorsByTag.get(linedef.tag) ?? []);
@@ -935,6 +932,10 @@ const flatMoverAction =
         }
         sector.specialData = state;
         mobj.map.actions.add(state);
+    }
+
+    if (triggered && !def.repeatable) {
+        linedef.special = 0;
     }
     return triggered ? def : undefined;
 };
@@ -976,10 +977,6 @@ const applySpecial =
     if (mobj.isMonster && !def.monsterTrigger) {
         return;
     }
-    const isVanillaSpecial = linedef.special < 0x100;
-    if (!def.repeatable) {
-        linedef.special = 0;
-    }
 
     let triggered = false;
     const sectors = (mobj.map.sectorsByTag.get(linedef.tag) ?? []);
@@ -999,9 +996,13 @@ const applySpecial =
 
         triggered = true;
         const state = def.makeState(mobj.map, sector, linedef);
-        state.vanillaMode = isVanillaSpecial;
+        state.vanillaMode = linedef.special < 0x100;
         sector.specialData = state;
         mobj.map.actions.add(state);
+    }
+
+    if (triggered && !def.repeatable) {
+        linedef.special = 0;
     }
     return triggered ? def : undefined;
 };
@@ -1087,22 +1088,21 @@ const lightChangeAction =
     if (mobj.isMonster) {
         return;
     }
-    if (!def.repeatable) {
-        linedef.special = 0;
-    }
 
     let triggered = false;
-    let targetValue: number = undefined;
     const sectors = map.sectorsByTag.get(linedef.tag) ?? [];
     for (const sector of sectors) {
         if (!def.targetValueFn) {
             map.actions.add(strobeFlash(5, 35)(map, sector));
         } else {
-            targetValue = targetValue ?? def.targetValueFn(map, sector);
-            sector.light = targetValue;
+            sector.light = def.targetValueFn(map, sector);
             map.events.emit('sector-light', sector);
         }
         triggered = true;
+    }
+
+    if (triggered && !def.repeatable) {
+        linedef.special = 0;
     }
     return triggered ? def : undefined;
 };
@@ -1309,12 +1309,13 @@ const applyTeleportAction =
         def.translateFn(mobj, tp);
         telefragTargets(mobj);
 
-        if (!def.repeatable) {
-            linedef.special = 0;
-        }
         triggered = true;
         return true;
     });
+
+    if (triggered && !def.repeatable) {
+        linedef.special = 0;
+    }
     return triggered ? def : undefined;
 };
 
@@ -1326,10 +1327,6 @@ const donut =
     const map = mobj.map;
     if (hitTrigger !== def.trigger || mobj.isMonster) {
         return;
-    }
-    if (!def.repeatable) {
-        // What does a repeatable donut look like anyway? I can't find an example
-        linedef.special = 0;
     }
 
     let triggered = false;
@@ -1351,6 +1348,11 @@ const donut =
         const sectorEffect = effect([copyFloorFlat, copySectorType], () => model)(map, donut, linedef, target);
         donut.specialData = flatMoverState(donut.num, speed, 1, target, sectorEffect);
         map.actions.add(donut.specialData);
+    }
+
+    if (triggered && !def.repeatable) {
+        // What does a repeatable donut look like anyway? I can't find an example
+        linedef.special = 0;
     }
     return triggered ? def : undefined;
 };
@@ -1374,12 +1376,6 @@ const stairBuilderAction =
     }
     if (mobj.isMonster) {
         return;
-    }
-    if (!def.repeatable) {
-        linedef.special = 0;
-    } else if (linedef.special >= 0x3000 && linedef.special < 0x3400) {
-        // generalized stair builders reverse if they are repeatable so toggle the direction bit
-        linedef.special ^= 0x0100;
     }
 
     let triggered = false;
@@ -1421,6 +1417,15 @@ const stairBuilderAction =
                 step = nextStep;
                 break;
             }
+        }
+    }
+
+    if (triggered) {
+        if (!def.repeatable) {
+            linedef.special = 0;
+        } else if (linedef.special >= 0x3000 && linedef.special < 0x3400) {
+            // generalized stair builders reverse if they are repeatable so toggle the direction bit
+            linedef.special ^= 0x0100;
         }
     }
     return triggered ? def : undefined;
@@ -1499,47 +1504,23 @@ export function exitLevel(mobj: MapObject, target: 'secret' | 'normal', nextMapO
 }
 
 // Pushers
+// 3/32? Yeah... https://www.doomworld.com/forum/topic/93523-how-to-make-a-zdaemon-friendly-boom-scroller/
+const carryFactor = 3 / 32;
 export function pusherAction(map: MapRuntime, linedef: LineDef, scrollSpeed: { dx: number, dy: number }) {
-    let specials: LineTraceHit[] = [];
-    let movement = new Vector3();
-
     const sectors = map.sectorsByTag.get(linedef.tag);
     if (!sectors) {
         return;
     }
-    movement.set(scrollSpeed.dx, scrollSpeed.dy, 0);
-    let lastMoved = new Set<MapObject>()
-    const action = () => {
-        // group mobjs by sector _before_ moving because otherwise the mobj may be put into another sector
-        // that also moves. Actually, that can still happen if the mobj moves to a different pusher but from the
-        // little testing I've done (cchest MAP02), it's expected.
-        let moved = new Set<MapObject>();
-        const sectorMobjs = sectors.map(sector => sectorObjects(map, sector).filter(e => e.zFloor <= sector.zFloor && !(e.info.flags & MFFlags.MF_NOCLIP)));
-        for (const mobjs of sectorMobjs) {
-            for (let i = 0; i < mobjs.length; i++) {
-                moved.add(mobjs[i])
-                specials.length = 0;
-                const blocker = findMoveBlocker(mobjs[i], movement, specials);
-                if (mobjs[i].type === MapObjectIndex.MT_PLAYER) {
-                    // players always update position so that voodoo dolls, even when stuck in a corner, still pick up items
-                    mobjs[i].positionChanged();
-                }
-                if (!blocker) {
-                    mobjs[i].position.add(movement);
-                    mobjs[i].positionChanged();
-                    specials.forEach(hit => map.triggerSpecial(hit.line, mobjs[i], 'W', hit.side));
+    const movement = new Vector3(scrollSpeed.dx * carryFactor, scrollSpeed.dy * carryFactor, 0);
+    map.actions.add(() => {
+        for (const sector of sectors) {
+            for (const mobj of sectorObjects(map, sector)) {
+                if (mobj.zFloor <= sector.zFloor && !(mobj.info.flags & MFFlags.MF_NOCLIP)) {
+                    mobj.velocity.add(movement);
                 }
             }
         }
-
-        // for mobjs that were pushed but now are not, we add velocity so they slide off
-        // why .3? It seems to match the intro to SOD MAP12 but YMMV.
-        const mScale = 0.3;
-        const left = lastMoved.difference(moved);
-        left.forEach(mobj => mobj.thrust(movement.x * mScale, movement.y * mScale, movement.z * mScale));
-        lastMoved = moved;
-    };
-    map.actions.add(action);
+    });
 }
 
 export interface SectorChanger {

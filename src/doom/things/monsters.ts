@@ -991,7 +991,7 @@ const precomputeCollisions = (() => {
 
 const _nVec = new Vector3();
 const _centreMoveEnd = new Vector3();
-export function findMoveBlocker(mobj: MapObject, move: Vector3, specialLines?: LineTraceHit[]) {
+function findMoveBlocker(mobj: MapObject, move: Vector3, specialLines?: LineTraceHit[]) {
     precomputeCollisions(mobj, move.length());
     return precomputedFindMoveBlocker(mobj, move, specialLines);
 }

@@ -88,10 +88,7 @@ const bodyMover: Mover = (() => {
                     (start.z - back.zFloor <= maxStepSize);
 
                 if (newCeilingFloorGapOk && transitionGapOk && floorChangeOk && dropOffOk) {
-                    // only players trigger specials during move, monsters trigger then as part of ai routines (A_Chase)
-                    // NB: if we decide to change this, we'll need to be careful about things like MT_BLOOD
-                    // triggering specials when you shoot a monsters
-                    if (hit.line.special && self.type === MapObjectIndex.MT_PLAYER) {
+                    if (hit.line.special && (self.type === MapObjectIndex.MT_PLAYER || self.isMonster)) {
                         const startSide = signedLineDistance(hit.line, start) < 0 ? -1 : 1;
                         const endSide = signedLineDistance(hit.line, vec) < 0 ? -1 : 1
                         if (startSide !== endSide) {
