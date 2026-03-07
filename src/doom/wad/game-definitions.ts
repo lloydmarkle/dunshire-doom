@@ -86,7 +86,7 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[])
             return;
         }
         while (states.length <= stateNum) {
-            states.push(createState(0, 0, -1, 0, states.length + 1, 0, 0));
+            states.push(createState(SpriteNames[0], 0, -1, 0, states.length + 1, 0, 0));
         }
         const state = states[stateNum];
         while (lines[i] !== '') {
