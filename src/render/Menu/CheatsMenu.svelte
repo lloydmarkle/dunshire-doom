@@ -6,7 +6,7 @@
     import { useAppContext } from "../DoomContext";
 
     export let player: PlayerMapObject;
-    const { invicibility, noclip, freeFly } = player.map.game.settings;
+    const { invicibility, noclip, freeFly, automapMode } = player.map.game.settings;
     const { showPlayerInfo } = useAppContext().settings;
     let warpMap = player.map.name;
     let mapMusic = player.map.name;
@@ -19,7 +19,7 @@
         const tw = tweened(player.health);
         tw.subscribe(v => player.health = v);
         tw.set(100, { duration: 2000 });
-        const mInfo = player.map.game.wad.mapObjectDefinitions.info[MapObjectIndex.MT_PLAYER];
+        const mInfo = player.map.game.wad.gameDefinitions.info[MapObjectIndex.MT_PLAYER];
         player.setState(mInfo.spawnstate);
         player.info.height = mInfo.height;
         player.info.flags = mInfo.flags;
@@ -44,6 +44,16 @@
         <label class="label cursor-pointer flex gap-2">
             <div class="label-text">free <em>fly</em></div>
             <input type="checkbox" class="checkbox" bind:checked={$freeFly} />
+        </label>
+    </li>
+    <li>
+        <label class="label">
+            <span class="label-text"><em>iddt</em> (automap mode)</span>
+            <select class="select w-full max-w-xs" bind:value={$automapMode}>
+                {#each ['seen', 'map-only', 'everything'] as opt}
+                    <option>{opt}</option>
+                {/each}
+            </select>
         </label>
     </li>
     <li><button class="btn" on:click={revive}>Revive</button></li>

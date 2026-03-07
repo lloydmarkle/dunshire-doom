@@ -49,7 +49,6 @@
     import PlayerArrow from "./PlayerArrow.svelte";
     import WallGeometry, { buildWallClipper } from "./WallGeometry.svelte";
     import { useAppContext, useDoom, type KeyMap } from "../DoomContext";
-    import { automapVisibilityOverride } from "../Controls/KeyboardCheatControls";
     import BlockMap from "../Components/BlockMap.svelte";
     extend({ LineSegments2 });
 
@@ -60,7 +59,7 @@
     }
     let { map, paused, pass = $bindable() }: Props = $props();
 
-    const { keymap, fov, automapColours } = useAppContext().settings;
+    const { keymap, fov, automapColours, automapMode } = useAppContext().settings;
     const { showAutomap } = useDoom();
     const { renderer, renderStage } = useThrelte();
     const fbo = useFBO();
@@ -126,6 +125,11 @@
         }
     })
 
+    let automapOverride = {
+        'seen': 0,
+        'map-only': 2,
+        'everything': 3,
+    };
     let visibilityOverride = $state(0);
     let dotPos = $state({ x: 0, y: 0 });
     let screenZoom = $derived(expoIn(zoom / 1000) * 10);
@@ -148,7 +152,7 @@
         zoom = Math.max(200, Math.min(1000, zoom + map.game.input.aim.z + input.z * move * screenZoom));
         map.game.input.aim.setZ(0);
 
-        visibilityOverride = automapVisibilityOverride || (map.player.inventory.val.items.computerMap ? 1 : 0);
+        visibilityOverride = automapOverride[$automapMode] || (map.player.inventory.val.items.computerMap ? 1 : 0);
 
         angle = rotateMode ? map.player.direction - HALF_PI : 0;
         if (followMode) {

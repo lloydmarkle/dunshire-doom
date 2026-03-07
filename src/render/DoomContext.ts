@@ -19,6 +19,7 @@ export const createDefaultSettings = () => {
         xyAimAssist: store(false),
         invicibility: store(false),
         noclip: store(false),
+        automapMode: store('seen'),
         alwaysRun: store(true),
         compassMove: store(false),
         shotTraceSeconds: store(0),

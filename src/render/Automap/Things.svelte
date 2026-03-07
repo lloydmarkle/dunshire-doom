@@ -31,7 +31,7 @@
         updatePosition() {
             if (this.mo.isMonster) {
                 s.set(this.mo.info.radius, this.mo.info.radius, 1);
-                this.mesh.setColorAt(this.n, this.mo.isDead ? colourScheme.flat : colourScheme.enemy);
+                this.mesh.setColorAt(this.n, this.mo.isDead ? colourScheme.thing : colourScheme.enemy);
             } else {
                 s.set(nonMonsterThingSize, nonMonsterThingSize, 1);
                 const colour =

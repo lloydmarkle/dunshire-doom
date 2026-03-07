@@ -209,9 +209,8 @@ export function idchoppers(game: Game) {
     }
 }
 
-export let automapVisibilityOverride = 0;
-const automapMode = (game: Game) => {
-    automapVisibilityOverride =
-        automapVisibilityOverride === 0 ? 2 :
-        automapVisibilityOverride === 2 ? 3 : 0;
-}
+const automapMode = (game: Game) =>
+    game.settings.automapMode.set(
+        game.settings.automapMode.val === 'seen' ? 'map-only' :
+        game.settings.automapMode.val === 'map-only' ? 'everything' :
+        'seen');

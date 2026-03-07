@@ -23,6 +23,7 @@ export interface GameSettings {
     noclip: Store<boolean>;
     alwaysRun: Store<boolean>;
     freeFly: Store<boolean>;
+    automapMode: Store<'seen' | 'map-only' | 'everything'>;
     maxLostSouls: Store<number>;
     randomNumbers: Store<'table' | 'computed'>,
     monsterAI: Store<'enabled' | 'disabled' | 'move-only' | 'fast'>;
