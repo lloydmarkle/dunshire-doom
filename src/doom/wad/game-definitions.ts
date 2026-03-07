@@ -19,6 +19,8 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[])
     while (i < lines.length) {
         if (lines[i] === '[CODEPTR]') {
             applyCodePtr();
+        } else if (lines[i].toLowerCase().startsWith('pointer')) {
+            applyFramePointer();
         } else if (lines[i].toLowerCase().startsWith('frame')) {
             applyFrameBlock();
         } else if (lines[i].toLowerCase().startsWith('thing')) {
@@ -105,6 +107,17 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[])
             let parts = lines[i].split('=');
             return [parts[0].trim().toLocaleLowerCase(), parseInt(parts[1]?.trim())];
         }
+    }
+
+    function applyFramePointer() {
+        const targetFrame = parseInt((/pointer \d+ \(frame (\d+)\)/i.exec(lines[i]) ?? [])[1]);
+        const sourceFrame = parseInt(lines[i + 1].split('=')[1]?.trim());
+        if (isNaN(targetFrame) || isNaN(sourceFrame)) {
+            return;
+        }
+        // use defaultState for action https://www.doomworld.com/forum/topic/81414-dehacked-code-pointers-confused/
+        states[targetFrame].action = defaultStates[sourceFrame].action;
+        i += 1;
     }
 
     function applyCodePtr() {

@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { ActionIndex, DoomWad, MFFlags, WadFile } from "../../doom";
+import { ActionIndex, DoomWad, MFFlags, WadFile, states as defaultStates } from "../../doom";
 import { expect } from 'chai';
 
 const loadWad = (wadNames: string[]) => {
@@ -67,6 +67,12 @@ describe('wad', () => {
 
         it('dehacked thing sets flags', () => {
             expect(pd2Wad.gameDefinitions.info[123].flags).to.equal(MFFlags.MF_NOGRAVITY | MFFlags.MF_SPAWNCEILING);
-        })
+        });
+
+        it('dehacked pointer/codep assigns default state action', () => {
+            let hacx = loadWad(['doom2', 'hacx']);
+            expect(hacx.gameDefinitions.states[380].action).to.equal(defaultStates[648].action);
+            expect(hacx.gameDefinitions.states[418].action).to.equal(defaultStates[380].action);
+        });
     });
 });
