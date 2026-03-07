@@ -106,22 +106,45 @@
     });
 
     // reveal map as it becomes visible
+    class ClipPerformanceMonitor {
+        private clipTimeSpot = 0;
+        private clipTiming = $state(new Array(8).fill(0));
+        private clipTimeAvg = $derived(this.clipTiming.reduce((t, n) => t + n, 0) / this.clipTiming.length);
+        clipDistance = $derived(
+            this.clipTimeAvg < 1 ? 100_000 :
+            this.clipTimeAvg < 2 ? 10_000 :
+            this.clipTimeAvg < 4 ? 5_000 :
+            this.clipTimeAvg < 6 ? 2_000 :
+            500);
+        clipFrequency = $derived(
+            this.clipTimeAvg < 1 ? 2 :
+            this.clipTimeAvg < 2 ? 4 :
+            this.clipTimeAvg < 4 ? 8 :
+            this.clipTimeAvg < 6 ? 16 :
+            35); // once per second
+
+        measure(t0: number) {
+            this.clipTiming[this.clipTimeSpot++ % this.clipTiming.length] = performance.now() - t0;
+        }
+    }
+    const perf = new ClipPerformanceMonitor();
     const tickN = $derived(map.game.time.tickN);
     const wallClipper = $derived(buildWallClipper(map.data, map.automapLines));
     const clipCam = $derived.by(() => {
-        const cam = new PerspectiveCamera($fov, 1, .01, 100_000);
+        const cam = new PerspectiveCamera($fov, 1, .01, perf.clipDistance);
         cam.rotation.x = HALF_PI;
         cam.rotation.order = 'ZXY';
         return cam;
     });
     $effect(() => {
         // only update the map periodically because (at least for me), it's kind of expensive on large maps
-        // TODO: it might be nice to scale this by performance so small maps (common case) update quickly and performance is not hurt on big maps
-        if ($tickN % 20 === 0) {
+        if ($tickN % perf.clipFrequency === 0) {
+            const t0 = performance.now();
             clipCam.position.set(map.player.position.x, map.player.position.y, 0);
             clipCam.rotation.z = map.player.direction - HALF_PI;
             clipCam.updateMatrixWorld();
             wallClipper(clipCam);
+            perf.measure(t0);
         }
     })
 
