@@ -1046,32 +1046,7 @@ export interface State {
 export const createState = (spriteName: string, frame: number, tics: number, action: ActionIndex, nextState: StateIndex, misc1: number, misc2: number): State =>
 	({ spriteName, frame, tics, action, nextState, misc1, misc2, spriteIndex: 0 });
 
-export interface MapObjectInfo {
-	doomednum: number,
-	spawnstate: StateIndex,
-	spawnhealth: number,
-	seestate: StateIndex,
-	seesound: SoundIndex,
-	reactiontime: number,
-	attacksound: SoundIndex,
-	painstate: StateIndex,
-	painchance: number,
-	painsound: SoundIndex,
-	meleestate: StateIndex,
-	missilestate: StateIndex,
-	deathstate: StateIndex,
-	xdeathstate: StateIndex,
-	deathsound: SoundIndex,
-	speed: number,
-	radius: number,
-	height: number,
-	mass: number,
-	damage: number,
-	activesound: SoundIndex,
-	flags: MFFlags,
-	raisestate: StateIndex,
-}
-
+export type MapObjectInfo = ReturnType<typeof createMapObjectInfo>;
 export const createMapObjectInfo = (
 	doomednum: number,
 	spawnstate: StateIndex,
@@ -1096,7 +1071,7 @@ export const createMapObjectInfo = (
 	activesound: SoundIndex,
 	flags: number,
 	raisestate: StateIndex,
-): MapObjectInfo => ({
+) => ({
 	doomednum,
 	spawnstate, spawnhealth,
 	seestate, seesound, reactiontime,
@@ -2372,6 +2347,7 @@ export const states = [
 	createState("TLP2", 32769, 4, ActionIndex.NULL, StateIndex.S_TECH2LAMP3, 0, 0),  // S_TECH2LAMP2
 	createState("TLP2", 32770, 4, ActionIndex.NULL, StateIndex.S_TECH2LAMP4, 0, 0),  // S_TECH2LAMP3
 	createState("TLP2", 32771, 4, ActionIndex.NULL, StateIndex.S_TECH2LAMP, 0, 0),  // S_TECH2LAMP4
+	createState("TNT1", 0, -1, ActionIndex.NULL, StateIndex.S_NULL, 0, 0), // S_TNT1
 ];
 
 export enum MapObjectIndex {

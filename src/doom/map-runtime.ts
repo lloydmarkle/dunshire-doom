@@ -437,7 +437,7 @@ export class MapRuntime {
         const v1 = new Vector3();
         const v2 = new Vector3();
         const addScrollSpeed = (ld: LineDef, dx: number, dy: number) => {
-            // NOTE we create new objects here because otherwise we update the zeroScroll obejct and all lines change
+            // NOTE we create new objects here because otherwise we update the zeroScroll object and all lines change
             if (ld.scrollSpeed.dx === 0 && ld.scrollSpeed.dy === 0) {
                 return { dx, dy };
             } else {

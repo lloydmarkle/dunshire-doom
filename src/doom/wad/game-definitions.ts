@@ -57,29 +57,19 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             gameDef.ammo['rockets'],
         ][ammoNum];
         if (!def) {
-            console.warn(`[DEHACKED] invalid ammo ${ammoNum} at line:${i}`);
+            warn(`invalid ammo ${ammoNum}`);
             return;
         }
         while (lines[i] !== '') {
-            const [field, value] = tokens();
-            console.log('ammo',ammoNum,field,value)
+            const [field, value] = fieldValueTokens();
             if (field === 'max ammo') def.max = value;
             if (field === 'per ammo') def.pickup = value;
             i += 1;
-        }
-
-        function tokens(): [string, number] {
-            let parts = lines[i].split('=');
-            return [parts[0].trim().toLocaleLowerCase(), parseInt(parts[1]?.trim())];
         }
     }
 
     function applyWeaponBlock() {
         const weaponNum = parseInt(lines[i].split(' ')[1]);
-        if (isNaN(weaponNum) || weaponNum < 0 || weaponNum > 8) {
-            console.warn(`[DEHACKED] invalid weapon number ${weaponNum} at line:${i}`);
-            return;
-        }
         const def = [
             gameDef.weapons.find(w => w.name === 'fist'),
             gameDef.weapons.find(w => w.name === 'pistol'),
@@ -91,10 +81,14 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             gameDef.weapons.find(w => w.name === 'chainsaw'),
             gameDef.weapons.find(w => w.name === 'super shotgun'),
         ][weaponNum];
+        if (!def) {
+            warn(`invalid weapon number ${weaponNum}`);
+            return;
+        }
         const weapon = def.fn();
         const args: RemoveFirst<ConstructorParameters<typeof PlayerWeapon>> = [weapon.ammoType, weapon.ammoPerShot, weapon.upState, weapon.downState, weapon.readyState, weapon.attackState, weapon.flashState];
         while (lines[i] !== '') {
-            const [field, value] = tokens();
+            const [field, value] = fieldValueTokens();
             if (field === 'ammo type') args[0] = (['bullets', 'shells', 'cells', 'rockets', args[0], 'none'][value] ?? args[0]) as typeof weapon.ammoType;
             if (field === 'deselect frame') args[3] = value;
             if (field === 'select frame') args[2] = value;
@@ -111,17 +105,12 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             return (lines[i].split('=')[1]?.split('+').map(e => MBFWeaponFlags[e.trim().toUpperCase()]) ?? [])
                .reduce((flags, bit) => flags |= bit, 0);
         }
-
-        function tokens(): [string, number] {
-            let parts = lines[i].split('=');
-            return [parts[0].trim().toLocaleLowerCase(), parseInt(parts[1]?.trim())];
-        }
     }
 
     function applyThingBlock() {
         const thingNum = parseInt(lines[i].split(' ')[1]);
         if (isNaN(thingNum)) {
-            console.warn(`[DEHACKED] invalid thing ${thingNum} at line:${i}`);
+            warn(`invalid thing ${thingNum}`);
             return;
         }
         while (gameDef.info.length < thingNum) {
@@ -130,7 +119,7 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
         const def = gameDef.info[thingNum - 1];
         let speed = -1;
         while (lines[i] !== '') {
-            const [field, value] = tokens();
+            const [field, value] = fieldValueTokens();
             if (field === 'id #') def.doomednum = value;
             if (field === 'initial frame') def.spawnstate = value;
             if (field === 'first moving frame') def.seestate = value;
@@ -165,17 +154,12 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             return (lines[i].split('=')[1]?.split('+').map(e => MFFlags['MF_' + e.trim().toUpperCase()]) ?? [])
                .reduce((flags, bit) => flags |= bit, 0);
         }
-
-        function tokens(): [string, number] {
-            let parts = lines[i].split('=');
-            return [parts[0].trim().toLocaleLowerCase(), parseInt(parts[1]?.trim())];
-        }
     }
 
     function applyFrameBlock() {
         const stateNum = parseInt(lines[i].split(' ')[1]);
         if (isNaN(stateNum)) {
-            console.warn(`[DEHACKED] invalid state ${stateNum} at line:${i}`);
+            warn(`invalid state ${stateNum}`);
             return;
         }
         while (gameDef.states.length <= stateNum) {
@@ -183,7 +167,7 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
         }
         const def = gameDef.states[stateNum];
         while (lines[i] !== '') {
-            const [field, value] = tokens();
+            const [field, value] = fieldValueTokens();
             if (field === 'duration') def.tics = value;
             if (field === 'sprite number') def.spriteName = SpriteNames[value];
             if (field === 'sprite subnumber') def.frame = value;
@@ -193,21 +177,16 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             // TODO: also args1..8 and mbf 21 bits?
             i += 1;
         }
-
-        function tokens(): [string, number] {
-            let parts = lines[i].split('=');
-            return [parts[0].trim().toLocaleLowerCase(), parseInt(parts[1]?.trim())];
-        }
     }
 
     function applyFramePointer() {
         const targetFrame = parseInt((/pointer \d+ \(frame (\d+)\)/i.exec(lines[i]) ?? [])[1]);
         const sourceFrame = parseInt(lines[i + 1].split('=')[1]?.trim());
         if (isNaN(targetFrame) || isNaN(sourceFrame)) {
-            console.warn(`[DEHACKED] invalid frame pointer ${sourceFrame}:${targetFrame} at line:${i}`);
+            warn(`invalid frame pointer ${sourceFrame}:${targetFrame}`);
             return;
         }
-        // use defaultState for action https://www.doomworld.com/forum/topic/81414-dehacked-code-pointers-confused/
+        // always use defaultState for action https://www.doomworld.com/forum/topic/81414-dehacked-code-pointers-confused/
         gameDef.states[targetFrame].action = defaultStates[sourceFrame].action;
         i += 1;
     }
@@ -218,7 +197,7 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             i += 1;
 
             if (!lcActions.get('a_' + action) && action !== 'null') {
-                console.warn(`[DEHACKED] missing codeptr: a_${action} at line ${i}`);
+                warn(`missing codeptr: A_${action}`);
             }
             const newAction = lcActions.get('a_' + action) ?? ActionIndex.NULL;
             if (gameDef.states[stateNum]) {
@@ -234,5 +213,15 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             let stateNum = parseInt(parts[0].split(' ')[1]);
             return [parts[0].split(' ')[0].trim().toLowerCase(), stateNum, parts[1]?.trim().toLowerCase()];
         }
+    }
+
+    // common functions
+    function warn(msg: string) {
+        console.warn(`[DEHACKED] ${msg} at line:${i+1}`);
+    }
+
+    function fieldValueTokens(): [string, number] {
+        let parts = lines[i].split('=');
+        return [parts[0].trim().toLocaleLowerCase(), parseInt(parts[1]?.trim())];
     }
 }
