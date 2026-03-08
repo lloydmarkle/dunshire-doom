@@ -31,7 +31,7 @@
         ...settingsMenu,
         menuSetting.toggle('advanced', simulate486, '486 simulator'),
         // menuSetting.toggle('advanced', fullScreenToggle, 'Full screen'),
-        menuSetting.toggle('advanced', inspectorEnabled, 'Debug inspector'),
+        ...(import.meta.env.DEV ? [menuSetting.toggle('advanced', inspectorEnabled, 'Debug inspector')] : []),
     ].map<any>(e => ({ ...e, searchText: e.text.toLocaleLowerCase() + (e.type === 'option' ? (e as any).options.join(' ') : '') }));
 
     let activeItem = 0;

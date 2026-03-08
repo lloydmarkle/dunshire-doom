@@ -145,7 +145,10 @@ export const createAppContext = () => {
         range('normal', settings.musicVolume, 'Music volume', 0, 1, .1),
         option('normal', settings.maxSoundChannels, 'Sound channels', [4, 8, 16, 32, 64]),
         option('normal', settings.musicPlayback, 'Music voice', ['synth', 'soundfont', 'off']),
-        option('advanced', settings.cameraMode, 'Camera', ['bird', 'ortho', '1p', '3p', '3p-noclip', 'svg']),
+        option('advanced', settings.cameraMode, 'Camera', import.meta.env.DEV
+            ? ['bird', 'ortho', '1p', '3p', '3p-noclip', 'svg']
+            : ['bird', 'ortho', '1p', '3p']
+        ),
         toggle('advanced', settings.xyAimAssist, 'Aim assist'),
         toggle('advanced', settings.zAimAssist, 'Auto Z-Aim'),
         toggle('advanced', settings.alwaysRun, 'Always run'),

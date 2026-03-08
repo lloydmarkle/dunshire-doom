@@ -372,6 +372,7 @@
                     {/each}
                 {/each}
 
+                {#if import.meta.env.DEV}
                 <div class="divider sticky my-2 z-10 top-0 bg-base-100">Other</div>
                 <li>
                     <label class="label cursor-pointer">
@@ -379,6 +380,7 @@
                         <input type="checkbox" class="checkbox" bind:checked={$editor.active} on:change={() => ($editor.selected = null)} />
                     </label>
                 </li>
+                {/if}
             </ul>
         {:else if subMenu === 'controls'}
             <KeyboardControlsMenu />
