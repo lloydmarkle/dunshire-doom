@@ -1,5 +1,5 @@
 import { StateIndex, type State } from "./doom-things-info";
-import { MapObject } from "./map-object";
+import type { MapObject } from "./map-object";
 import { stateChangeAction } from "./things";
 
 const FF_FULLBRIGHT = 0x8000;

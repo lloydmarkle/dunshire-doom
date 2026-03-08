@@ -7,8 +7,7 @@ import { hittableThing, type Sector, type TraceHit, hitSkyFlat, hitSkyWall, type
 import { type GameTime } from "./game";
 import { mobjStateMachine } from "./sprite";
 import type { MapRuntime } from "./map-runtime";
-import type { PlayerWeapon, ThingSpec } from "./things";
-import type { InventoryWeapon } from "./things/weapons";
+import type { PlayerWeapon, ThingSpec, InventoryWeapon } from "./things";
 import { exitLevel } from "./specials";
 import { _T } from "./text";
 import { MoveDirection } from "./things/monsters";

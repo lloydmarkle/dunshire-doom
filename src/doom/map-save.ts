@@ -116,6 +116,7 @@ export const exportMap = (map: MapRuntime) => {
 };
 
 export const importMap = (map: MapRuntime, data: MapExport) => {
+    const invWeapon = inventoryWeapon.bind(null, map.game.wad.gameDefinitions.weapons);
     // restore player inventory and weapon. Position and other bits come when restoring mobjs
     const player = map.player;
     player.damageCount.set(data.player.damageCount);
@@ -134,11 +135,11 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
         inv.armorType = data.player.inventory.armorType;
         inv.items = data.player.inventory.items;
         inv.keys = data.player.inventory.keys;
-        inv.weapons = data.player.inventory.weapons.map(inventoryWeapon);
+        inv.weapons = data.player.inventory.weapons.map(invWeapon);
         return inv;
     });
-    if (data.player.inventory.nextWeapon) player.nextWeapon = inventoryWeapon(data.player.inventory.nextWeapon);
-    player.weapon.set(inventoryWeapon(data.player.inventory.lastWeapon).fn());
+    if (data.player.inventory.nextWeapon) player.nextWeapon = invWeapon(data.player.inventory.nextWeapon);
+    player.weapon.set(invWeapon(data.player.inventory.lastWeapon).fn());
     map.player.weapon.val.stateSM.stateIndex = data.player.weaponState;
     map.player.weapon.val.stateSM.stateTics = data.player.weaponTic;
     map.player.weapon.val.flashSM.stateIndex = data.player.weaponFlashState;

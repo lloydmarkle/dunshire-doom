@@ -1,17 +1,20 @@
 import { ActionIndex, createMapObjectInfo, createState, mapObjectInfo as defaultMapObjectInfo, states as defaultStates, MFFlags, SpriteNames, type MapObjectInfo, type State } from "../doom-things-info";
+import { allWeapons as defaultWeapons, MBFWeaponFlags, PlayerWeapon, type InventoryWeapon } from "../things/weapon-defs";
 import type { DoomWad } from "./doomwad";
 
 export function loadGameDefinitions(wad: DoomWad) {
     let states = defaultStates.map(e => ({ ...e }));
     let info = defaultMapObjectInfo.map(e => ({ ...e }));
+    let weapons = defaultWeapons.map(e => ({ ...e }));
     const dehacked = wad.optionalLump('DEHACKED');
     if (dehacked) {
-        applyDehacked(dehacked.data, states, info);
+        applyDehacked(dehacked.data, states, info, weapons);
     }
-    return { states, info };
+    return { states, info, weapons };
 }
 
-function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[]) {
+type RemoveFirst<T extends unknown[]> = T extends [infer _First, ...infer R] ? R : T;
+function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[], weapons: InventoryWeapon[]) {
     let lcActions = new Map(Object.keys(ActionIndex).map(e => [e.toLowerCase(), ActionIndex[e]]));
     const lines = new TextDecoder().decode(data).split('\n').map(e => e.trim());
     let i = 0;
@@ -19,6 +22,10 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[])
     while (i < lines.length) {
         if (lines[i] === '[CODEPTR]') {
             applyCodePtr();
+        } else if (lines[i].toLowerCase().startsWith('ammo')) {
+            applyAmmoBlock();
+        } else if (lines[i].toLowerCase().startsWith('weapon')) {
+            applyWeaponBlock();
         } else if (lines[i].toLowerCase().startsWith('pointer')) {
             applyFramePointer();
         } else if (lines[i].toLowerCase().startsWith('frame')) {
@@ -29,9 +36,58 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[])
         i += 1;
     }
 
+    function applyAmmoBlock() {
+
+    }
+
+    function applyWeaponBlock() {
+        const weaponNum = parseInt(lines[i].split(' ')[1]);
+        if (isNaN(weaponNum) || weaponNum < 0 || weaponNum > 8) {
+            console.warn(`[DEHACKED] invalid weapon number ${weaponNum} at line:${i}`);
+            return;
+        }
+        const def = [
+            weapons.find(w => w.name === 'fist'),
+            weapons.find(w => w.name === 'pistol'),
+            weapons.find(w => w.name === 'shotgun'),
+            weapons.find(w => w.name === 'chaingun'),
+            weapons.find(w => w.name === 'rocket launcher'),
+            weapons.find(w => w.name === 'plasma rifle'),
+            weapons.find(w => w.name === 'bfg'),
+            weapons.find(w => w.name === 'chainsaw'),
+            weapons.find(w => w.name === 'super shotgun'),
+        ][weaponNum];
+        const weapon = def.fn();
+        const args: RemoveFirst<ConstructorParameters<typeof PlayerWeapon>> = [weapon.ammoType, weapon.ammoPerShot, weapon.upState, weapon.downState, weapon.readyState, weapon.attackState, weapon.flashState];
+        while (lines[i] !== '') {
+            const [field, value] = tokens();
+            if (field === 'ammo type') args[0] = (['bullets', 'shells', 'cells', 'rockets', args[0], 'none'][value] ?? args[0]) as typeof weapon.ammoType;
+            if (field === 'deselect frame') args[3] = value;
+            if (field === 'select frame') args[2] = value;
+            if (field === 'bobbing frame') args[4] = value;
+            if (field === 'shooting frame') args[5] = value;
+            if (field === 'firing frame') args[6] = value;
+            if (field === 'ammo per shot') args[1] = value;
+            if (field === 'mbf21 bits') args[7] = isNaN(value) ? flags() : value;
+            i += 1;
+        }
+        def.fn = () => new PlayerWeapon(weapon.name, ...args);
+
+        function flags() {
+            return (lines[i].split('=')[1]?.split('+').map(e => MBFWeaponFlags[e.trim().toUpperCase()]) ?? [])
+               .reduce((flags, bit) => flags |= bit, 0);
+        }
+
+        function tokens(): [string, number] {
+            let parts = lines[i].split('=');
+            return [parts[0].trim().toLocaleLowerCase(), parseInt(parts[1]?.trim())];
+        }
+    }
+
     function applyThingBlock() {
         const thingNum = parseInt(lines[i].split(' ')[1]);
         if (isNaN(thingNum)) {
+            console.warn(`[DEHACKED] invalid thing ${thingNum} at line:${i}`);
             return;
         }
         while (info.length < thingNum) {
@@ -85,6 +141,7 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[])
     function applyFrameBlock() {
         const stateNum = parseInt(lines[i].split(' ')[1]);
         if (isNaN(stateNum)) {
+            console.warn(`[DEHACKED] invalid state ${stateNum} at line:${i}`);
             return;
         }
         while (states.length <= stateNum) {
@@ -113,6 +170,7 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[])
         const targetFrame = parseInt((/pointer \d+ \(frame (\d+)\)/i.exec(lines[i]) ?? [])[1]);
         const sourceFrame = parseInt(lines[i + 1].split('=')[1]?.trim());
         if (isNaN(targetFrame) || isNaN(sourceFrame)) {
+            console.warn(`[DEHACKED] invalid frame pointer ${sourceFrame}:${targetFrame} at line:${i}`);
             return;
         }
         // use defaultState for action https://www.doomworld.com/forum/topic/81414-dehacked-code-pointers-confused/
@@ -126,7 +184,7 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[])
             i += 1;
 
             if (!lcActions.get('a_' + action) && action !== 'null') {
-                console.warn('[DEHACKED] missing codeptr: a_' + action);
+                console.warn(`[DEHACKED] missing codeptr: a_${action} at line ${i}`);
             }
             const newAction = lcActions.get('a_' + action) ?? ActionIndex.NULL;
             if (states[stateNum]) {

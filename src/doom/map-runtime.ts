@@ -203,7 +203,7 @@ export class MapRuntime {
         this.player.health = game.inventory.health;
         this.player.weapon.set(game.inventory.lastWeapon.fn());
         this.disposables.push(this.player.weapon.subscribe(weapon => {
-            game.inventory.lastWeapon = inventoryWeapon(weapon.name);
+            game.inventory.lastWeapon = inventoryWeapon(this.game.wad.gameDefinitions.weapons, weapon.name);
             weapon.activate(this.player);
         }));
 

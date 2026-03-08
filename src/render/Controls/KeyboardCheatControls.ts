@@ -1,6 +1,6 @@
 import type { Action, ActionReturn } from 'svelte/action';
 import { type Game, type Store, mapMusicTrack, type PlayerInventory, ticksPerSecond } from '../../doom';
-import { allWeapons, giveWeapon } from '../../doom/things/weapons';
+import { giveWeapon } from '../../doom/things/weapons';
 import { useAppContext } from '../DoomContext';
 import { get, type Writable } from 'svelte/store';
 
@@ -146,7 +146,7 @@ function addFullAmmo(game: Game) {
         for (const t of Object.keys(inv.ammo)) {
             inv.ammo[t].amount = inv.ammo[t].max;
         }
-        let w = [...allWeapons];
+        let w = [...game.wad.gameDefinitions.weapons];
         if (!player.map.game.wad.optionalLump('BFGGA0')) {
             // no BFG (shareware doom?)
             w[w.findIndex(e => e.name === 'bfg')] = undefined;

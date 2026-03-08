@@ -2,7 +2,7 @@ import { store, type Store } from "./store";
 import type { PlayerMapObject, PlayerInventory, MapObject } from "./map-object";
 import type { DoomWad } from "./wad/doomwad";
 import { MapRuntime } from "./map-runtime";
-import { inventoryWeapon, type InventoryWeapon } from "./things/weapons";
+import { inventoryWeapon, type InventoryWeapon } from "./things";
 import { Vector3 } from "three";
 import { SoundIndex } from "./doom-things-info";
 import { MapData, type Sector } from "./map-data";
@@ -56,7 +56,7 @@ export interface SoundEmitter {
     time: { tickN: Store<number> };
 }
 
-const defaultInventory = (): PlayerInfo => ({
+const defaultInventory = (wad: DoomWad): PlayerInfo => ({
     health: 100,
     armor: 0,
     armorType: 0,
@@ -66,9 +66,9 @@ const defaultInventory = (): PlayerInfo => ({
         rockets: { amount: 0, max: 50 },
         cells: { amount: 0, max: 300 },
     },
-    lastWeapon: inventoryWeapon('pistol'),
+    lastWeapon: inventoryWeapon.bind(null, wad.gameDefinitions.weapons)('pistol'),
     // null reserves a slot for the chainsaw to keep weapons in order
-    weapons: ['fist', null, 'pistol'].map(inventoryWeapon),
+    weapons: ['fist', null, 'pistol'].map(inventoryWeapon.bind(null, wad.gameDefinitions.weapons)),
 });
 
 export class Game implements SoundEmitter {
@@ -99,7 +99,7 @@ export class Game implements SoundEmitter {
         weaponKeyNum: 0,
         weaponIndex: -1,
     };
-    readonly inventory = defaultInventory();
+    readonly inventory: PlayerInfo;
     readonly map = store<MapRuntime>(null);
     readonly intermission = store<IntermissionScreen>(null);
     get episodic() { return !this.wad.mapNames.includes('MAP01'); }
@@ -110,7 +110,9 @@ export class Game implements SoundEmitter {
         readonly skill: Skill,
         readonly settings: GameSettings,
         readonly mode: 'solo' | 'coop' | 'deathmatch' = 'solo',
-    ) {}
+    ) {
+        this.inventory = defaultInventory(this.wad)
+    }
 
     tick(delta: number, timescale = 1) {
         if (delta > this.maxTimeDeltaSeconds) {
@@ -154,7 +156,7 @@ export class Game implements SoundEmitter {
     }
 
     resetInventory() {
-        Object.assign(this.inventory, defaultInventory());
+        Object.assign(this.inventory, defaultInventory(this.wad));
     }
 
     startMap(mapName: string) {

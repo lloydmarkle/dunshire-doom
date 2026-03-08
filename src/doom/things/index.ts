@@ -12,7 +12,8 @@ import type { PickupFunction } from './pickup';
 import type { DoomWad } from '../wad/doomwad';
 import { extraActions } from './extra-states';
 
-export { inventoryWeapon, weaponTop, PlayerWeapon } from './weapons';
+export { inventoryWeapon, weaponTop } from './weapons';
+export type { PlayerWeapon, InventoryWeapon } from './weapon-defs';
 
 export interface ThingType {
     type: number;

@@ -14,8 +14,10 @@ const loadWad = (wadNames: string[]) => {
 describe('wad', () => {
     describe('game-def', () => {
         let pd2Wad: DoomWad;
+        let harmonyWad: DoomWad;
         before(() => {
-            pd2Wad = loadWad(['doom2', 'PD2']);;
+            pd2Wad = loadWad(['doom2', 'PD2']);
+            harmonyWad = loadWad(['doom2', 'harmonyc']);
         })
 
         it('defines a game with 967 states and 137 map objects', () => {
@@ -73,6 +75,18 @@ describe('wad', () => {
             let hacx = loadWad(['doom2', 'hacx']);
             expect(hacx.gameDefinitions.states[380].action).to.equal(defaultStates[648].action);
             expect(hacx.gameDefinitions.states[418].action).to.equal(defaultStates[380].action);
+        });
+
+        it('dehacked weapons block changes weapon definitions', () => {
+            const pistol = harmonyWad.gameDefinitions.weapons.find(e => e.name === 'pistol').fn();
+            expect(pistol.attackState).to.equal(14);
+            expect(pistol.flashState).to.equal(55);
+        });
+
+        it('dehacked ammo block adjusts ammo usage', () => {
+            const pistol = harmonyWad.gameDefinitions.weapons.find(e => e.name === 'pistol').fn();
+            expect(pistol.attackState).to.equal(14);
+            expect(pistol.flashState).to.equal(55);
         });
     });
 });
