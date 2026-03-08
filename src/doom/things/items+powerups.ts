@@ -3,7 +3,7 @@ import { SoundIndex } from '../doom-things-info';
 import { ticksPerSecond } from '../math';
 import type { AmmoType, PlayerInventory, PlayerMapObject } from "../map-object";
 import type { MessageId } from '../text';
-import { clipAmmo, giveAmmo } from './ammunitions';
+import { giveAmmo } from './ammunitions';
 import { itemPickedUp, noPickUp } from './pickup';
 
 
@@ -81,12 +81,10 @@ const giveMega = (player: PlayerMapObject) => {
 };
 const giveBackpack = (player: PlayerMapObject) => {
     player.inventory.update(inv => {
-        inv.ammo.bullets.max = 400;
-        inv.ammo.shells.max = 100;
-        inv.ammo.rockets.max = 100;
-        inv.ammo.cells.max = 600;
-
-        Object.keys(clipAmmo).forEach((type: AmmoType) => giveAmmo(player, inv, type, 1));
+        Object.keys(player.map.game.wad.gameDefinitions.ammo).forEach((type: AmmoType) => {
+            inv.ammo[type].max = player.map.game.wad.gameDefinitions.ammo[type].max * 2;
+            giveAmmo(player, inv, type, 1)
+        });
         return inv;
     });
     return itemPickedUp(SoundIndex.sfx_itemup, 'GOTBACKPACK');

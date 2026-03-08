@@ -1,5 +1,5 @@
 import { store, type Store } from "./store";
-import type { PlayerMapObject, PlayerInventory, MapObject } from "./map-object";
+import type { PlayerMapObject, PlayerInventory, MapObject, AmmoType } from "./map-object";
 import type { DoomWad } from "./wad/doomwad";
 import { MapRuntime } from "./map-runtime";
 import { inventoryWeapon, type InventoryWeapon } from "./things";
@@ -61,10 +61,10 @@ const defaultInventory = (wad: DoomWad): PlayerInfo => ({
     armor: 0,
     armorType: 0,
     ammo: {
-        bullets: { amount: 50, max: 200 },
-        shells: { amount: 0, max: 50 },
-        rockets: { amount: 0, max: 50 },
-        cells: { amount: 0, max: 300 },
+        bullets: { amount: wad.gameDefinitions.ammo['bullets'].initial, max: wad.gameDefinitions.ammo['bullets'].max },
+        shells: { amount: wad.gameDefinitions.ammo['shells'].initial, max: wad.gameDefinitions.ammo['shells'].max },
+        rockets: { amount: wad.gameDefinitions.ammo['rockets'].initial, max: wad.gameDefinitions.ammo['rockets'].max },
+        cells: { amount: wad.gameDefinitions.ammo['cells'].initial, max: wad.gameDefinitions.ammo['cells'].max },
     },
     lastWeapon: inventoryWeapon.bind(null, wad.gameDefinitions.weapons)('pistol'),
     // null reserves a slot for the chainsaw to keep weapons in order

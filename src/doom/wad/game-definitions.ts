@@ -1,20 +1,32 @@
-import { ActionIndex, createMapObjectInfo, createState, mapObjectInfo as defaultMapObjectInfo, states as defaultStates, MFFlags, SpriteNames, type MapObjectInfo, type State } from "../doom-things-info";
-import { allWeapons as defaultWeapons, MBFWeaponFlags, PlayerWeapon, type InventoryWeapon } from "../things/weapon-defs";
+import { ActionIndex, createMapObjectInfo, createState, mapObjectInfo as defaultMapObjectInfo, states as defaultStates, MFFlags, SpriteNames } from "../doom-things-info";
+import { allWeapons as defaultWeapons, MBFWeaponFlags, PlayerWeapon } from "../things/weapon-defs";
 import type { DoomWad } from "./doomwad";
 
+const defaultAmmoTypes = {
+    bullets: { initial: 50, pickup: 10, max: 200 },
+    shells: { initial: 0, pickup: 4, max: 50 },
+    rockets: { initial: 0, pickup: 1, max: 50 },
+    cells: { initial: 0, pickup: 20, max: 300 },
+};
+
+type GameDefinition = ReturnType<typeof loadGameDefinitions>;
 export function loadGameDefinitions(wad: DoomWad) {
     let states = defaultStates.map(e => ({ ...e }));
     let info = defaultMapObjectInfo.map(e => ({ ...e }));
     let weapons = defaultWeapons.map(e => ({ ...e }));
+    let ammo = { ...defaultAmmoTypes };
+    Object.keys(ammo).forEach(k => ammo[k] = { ...ammo[k] });
+
+    const defs = { states, info, weapons, ammo };
     const dehacked = wad.optionalLump('DEHACKED');
     if (dehacked) {
-        applyDehacked(dehacked.data, states, info, weapons);
+        applyDehacked(dehacked.data, defs);
     }
-    return { states, info, weapons };
+    return defs;
 }
 
 type RemoveFirst<T extends unknown[]> = T extends [infer _First, ...infer R] ? R : T;
-function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[], weapons: InventoryWeapon[]) {
+function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
     let lcActions = new Map(Object.keys(ActionIndex).map(e => [e.toLowerCase(), ActionIndex[e]]));
     const lines = new TextDecoder().decode(data).split('\n').map(e => e.trim());
     let i = 0;
@@ -37,7 +49,29 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[],
     }
 
     function applyAmmoBlock() {
+        const ammoNum = parseInt(lines[i].split(' ')[1]);
+        const def = [
+            gameDef.ammo['bullets'],
+            gameDef.ammo['shells'],
+            gameDef.ammo['cells'],
+            gameDef.ammo['rockets'],
+        ][ammoNum];
+        if (!def) {
+            console.warn(`[DEHACKED] invalid ammo ${ammoNum} at line:${i}`);
+            return;
+        }
+        while (lines[i] !== '') {
+            const [field, value] = tokens();
+            console.log('ammo',ammoNum,field,value)
+            if (field === 'max ammo') def.max = value;
+            if (field === 'per ammo') def.pickup = value;
+            i += 1;
+        }
 
+        function tokens(): [string, number] {
+            let parts = lines[i].split('=');
+            return [parts[0].trim().toLocaleLowerCase(), parseInt(parts[1]?.trim())];
+        }
     }
 
     function applyWeaponBlock() {
@@ -47,15 +81,15 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[],
             return;
         }
         const def = [
-            weapons.find(w => w.name === 'fist'),
-            weapons.find(w => w.name === 'pistol'),
-            weapons.find(w => w.name === 'shotgun'),
-            weapons.find(w => w.name === 'chaingun'),
-            weapons.find(w => w.name === 'rocket launcher'),
-            weapons.find(w => w.name === 'plasma rifle'),
-            weapons.find(w => w.name === 'bfg'),
-            weapons.find(w => w.name === 'chainsaw'),
-            weapons.find(w => w.name === 'super shotgun'),
+            gameDef.weapons.find(w => w.name === 'fist'),
+            gameDef.weapons.find(w => w.name === 'pistol'),
+            gameDef.weapons.find(w => w.name === 'shotgun'),
+            gameDef.weapons.find(w => w.name === 'chaingun'),
+            gameDef.weapons.find(w => w.name === 'rocket launcher'),
+            gameDef.weapons.find(w => w.name === 'plasma rifle'),
+            gameDef.weapons.find(w => w.name === 'bfg'),
+            gameDef.weapons.find(w => w.name === 'chainsaw'),
+            gameDef.weapons.find(w => w.name === 'super shotgun'),
         ][weaponNum];
         const weapon = def.fn();
         const args: RemoveFirst<ConstructorParameters<typeof PlayerWeapon>> = [weapon.ammoType, weapon.ammoPerShot, weapon.upState, weapon.downState, weapon.readyState, weapon.attackState, weapon.flashState];
@@ -90,10 +124,10 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[],
             console.warn(`[DEHACKED] invalid thing ${thingNum} at line:${i}`);
             return;
         }
-        while (info.length < thingNum) {
-            info.push(createMapObjectInfo(-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        while (gameDef.info.length < thingNum) {
+            gameDef.info.push(createMapObjectInfo(-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
         }
-        const def = info[thingNum - 1];
+        const def = gameDef.info[thingNum - 1];
         let speed = -1;
         while (lines[i] !== '') {
             const [field, value] = tokens();
@@ -144,18 +178,18 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[],
             console.warn(`[DEHACKED] invalid state ${stateNum} at line:${i}`);
             return;
         }
-        while (states.length <= stateNum) {
-            states.push(createState(SpriteNames[0], 0, -1, 0, states.length + 1, 0, 0));
+        while (gameDef.states.length <= stateNum) {
+            gameDef.states.push(createState(SpriteNames[0], 0, -1, 0, gameDef.states.length + 1, 0, 0));
         }
-        const state = states[stateNum];
+        const def = gameDef.states[stateNum];
         while (lines[i] !== '') {
             const [field, value] = tokens();
-            if (field === 'duration') state.tics = value;
-            if (field === 'sprite number') state.spriteName = SpriteNames[value];
-            if (field === 'sprite subnumber') state.frame = value;
-            if (field === 'next frame') state.nextState = value;
-            if (field === 'unknown 1') state.misc1 = value;
-            if (field === 'unknown 2') state.misc2 = value;
+            if (field === 'duration') def.tics = value;
+            if (field === 'sprite number') def.spriteName = SpriteNames[value];
+            if (field === 'sprite subnumber') def.frame = value;
+            if (field === 'next frame') def.nextState = value;
+            if (field === 'unknown 1') def.misc1 = value;
+            if (field === 'unknown 2') def.misc2 = value;
             // TODO: also args1..8 and mbf 21 bits?
             i += 1;
         }
@@ -174,7 +208,7 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[],
             return;
         }
         // use defaultState for action https://www.doomworld.com/forum/topic/81414-dehacked-code-pointers-confused/
-        states[targetFrame].action = defaultStates[sourceFrame].action;
+        gameDef.states[targetFrame].action = defaultStates[sourceFrame].action;
         i += 1;
     }
 
@@ -187,8 +221,8 @@ function applyDehacked(data: Uint8Array, states: State[], info: MapObjectInfo[],
                 console.warn(`[DEHACKED] missing codeptr: a_${action} at line ${i}`);
             }
             const newAction = lcActions.get('a_' + action) ?? ActionIndex.NULL;
-            if (states[stateNum]) {
-                states[stateNum].action = newAction;
+            if (gameDef.states[stateNum]) {
+                gameDef.states[stateNum].action = newAction;
             }
 
             [frame, stateNum, action] = tokens();

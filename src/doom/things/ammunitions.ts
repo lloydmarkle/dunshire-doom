@@ -4,13 +4,6 @@ import type { AmmoType, PlayerInventory, PlayerMapObject } from "../map-object";
 import type { MessageId } from "../text";
 import { itemPickedUp, noPickUp } from "./pickup";
 
-export const clipAmmo: { [k in AmmoType]: number} = {
-    'bullets': 10,
-    'shells': 4,
-    'rockets': 1,
-    'cells': 20,
-};
-
 export const ammunitions: ThingType[] = [
     { type: 17,   class: 'A', onPickup: addAmmo('cells', 5, 'GOTCELLBOX'), description: 'Energy cell pack' },
     { type: 2007, class: 'A', onPickup: addAmmo('bullets', 1, 'GOTCLIP'), description: 'Clip' },
@@ -36,9 +29,9 @@ function addAmmo(type: AmmoType, clips: number, message: MessageId) {
 export function giveAmmo(player: PlayerMapObject, inv: PlayerInventory, type: AmmoType, clips: number) {
     // give double ammo on nightmare or easy
     const skill = player.map.game.skill
-    const scalar = clips * ((skill === 1 || skill === 5) ? 2 : 1);
+    const clipSize = clips * ((skill === 1 || skill === 5) ? 2 : 1);
     if (inv.ammo[type].amount < inv.ammo[type].max) {
-        const amount = clipAmmo[type] * scalar;
+        const amount = player.map.game.wad.gameDefinitions.ammo[type].pickup * clipSize;
         inv.ammo[type].amount = Math.min(inv.ammo[type].amount + amount, inv.ammo[type].max);
         return true;
     }

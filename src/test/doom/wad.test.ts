@@ -83,10 +83,9 @@ describe('wad', () => {
             expect(pistol.flashState).to.equal(55);
         });
 
-        it('dehacked ammo block adjusts ammo usage', () => {
-            const pistol = harmonyWad.gameDefinitions.weapons.find(e => e.name === 'pistol').fn();
-            expect(pistol.attackState).to.equal(14);
-            expect(pistol.flashState).to.equal(55);
+        it('dehacked ammo block configures ammo', () => {
+            expect(harmonyWad.gameDefinitions.ammo['shells'].pickup).to.equal(2);
+            expect(harmonyWad.gameDefinitions.ammo['shells'].max).to.equal(24);
         });
     });
 });
