@@ -203,11 +203,11 @@
 
     const activeKeys = $derived(buildKeyMap($keymap, {
         'automap-marker': () => {
-            map.player.hudMessage.set(`Marked spot ${markIndex % 10}`);
+            map.player.hudMessage.set(map.game.wad.gameDefinitions.text.M_MAPMARK.replace('%d', (markIndex % 10).toString()));
             marks[markIndex++ % 10] = { x: mapOffset.x, y: mapOffset.y };
         },
         'automap-clear': () => {
-            map.player.hudMessage.set(`All marks cleared`);
+            map.player.hudMessage.set(map.game.wad.gameDefinitions.text.M_MAPCLEAR);
             markIndex = 0;
             marks.fill(null);
         },
@@ -218,7 +218,9 @@
             if (followMode) {
                 mapOffset.set(map.player.position.x, map.player.position.y, 0);
             }
-            map.player.hudMessage.set(`Follow mode ${followMode ? 'on' : 'off'}`);
+            map.player.hudMessage.set(followMode
+                ? map.game.wad.gameDefinitions.text.M_MAPFOLLOW_ON
+                : map.game.wad.gameDefinitions.text.M_MAPFOLLOW_OFF);
         },
         'automap-overlay': () => {
             alphaIndex = (alphaIndex + 1) % alphaLevels.length;
@@ -226,7 +228,9 @@
         },
         'automap-rotate': () => {
             rotateMode = !rotateMode;
-            map.player.hudMessage.set(`Rotate mode ${rotateMode ? 'on' : 'off'}`);
+            map.player.hudMessage.set(rotateMode
+                ? map.game.wad.gameDefinitions.text.M_MAPROTATE_ON
+                : map.game.wad.gameDefinitions.text.M_MAPROTATE_OFF);
         },
     }));
     const inactiveKeys = $derived(buildKeyMap($keymap, { 'automap-toggle': () => $showAutomap = !$showAutomap }));

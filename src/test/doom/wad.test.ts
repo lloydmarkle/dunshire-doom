@@ -95,13 +95,12 @@ describe('wad', () => {
         });
 
         it('dehacked text blocks replace text', () => {
+            expect(hacxWad.gameDefinitions.text.GOTSHOTGUN).to.equal('You got a Tazer!!');
             expect(harmonyWad._T('HUSTR_24')).to.equal('map24: empty map')
             expect(harmonyWad._T('HUSTR_11')).to.equal('map11: echidna')
             expect(harmonyWad._T('HUSTR_10')).to.equal('map10: the radioactive zone')
             expect(harmonyWad._T('GOTCELL')).to.equal('Chaos bar')
             expect(harmonyWad._T('C1TEXT').split('\n')).to.deep.equal([
-                "",
-                "",
                 "YOUR LEADER AND FRIEND AMIRA WAS ABDUCTED.",
                 "THE MUTANTS OF THE PAX POX HAVE TAKEN HER",
                 "BUT YOU DON'T KNOW WHERE TO.",
@@ -113,7 +112,6 @@ describe('wad', () => {
                 "END THE PAX POX ONCE AND FOR ALL...",
                 "",
                 "HERE WE GO!",
-                "",
             ])
         });
     });

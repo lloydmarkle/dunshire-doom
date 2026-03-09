@@ -1,8 +1,4 @@
 <script lang="ts" context="module">
-    // NOTE: map name comparison should match up with const data below. Ideally we would not copy this but I don't have a simple solution
-    const mapsWithText = ['E1M8','E2M8','E3M8','E4M8','MAP06','MAP11','MAP20','MAP30','MAP15','MAP31'];
-    export const hasVictoryText = (mapName: string) => mapsWithText.includes(mapName);
-
     export const iwadFlavour = (wad: DoomWad) => {
         // A hack to decide if we are Doom2, plutonia, or TNT (and it will often be wrong when we've loaded pwads but then
         // modern PWADs have some kind of map info that we would want to read anyway)
@@ -41,16 +37,16 @@
         c6: `${messageFlavour}6TEXT`,
     }
     const data: { [key: string] : { flat: string, text: MessageId } } = {
-        'E1M8': { flat: 'FLOOR4_8', text: 'E1TEXT' },
-        'E2M8': { flat: 'SFLR6_1', text: 'E2TEXT' },
-        'E3M8': { flat: 'MFLR8_4', text: 'E3TEXT' },
-        'E4M8': { flat: 'MFLR8_3', text: 'E4TEXT' },
-        'MAP06': { flat: 'SLIME16', text: texts.c1 },
-        'MAP11': { flat: 'RROCK14', text: texts.c2 },
-        'MAP20': { flat: 'RROCK07', text: texts.c3 },
-        'MAP30': { flat: 'RROCK17', text: texts.c4 },
-        'MAP15': { flat: 'RROCK13', text: texts.c5 },
-        'MAP31': { flat: 'RROCK19', text: texts.c6 },
+        'E1M8': { flat: wad.gameDefinitions.text.VICTORY_E1M8, text: 'E1TEXT' },
+        'E2M8': { flat: wad.gameDefinitions.text.VICTORY_E2M8, text: 'E2TEXT' },
+        'E3M8': { flat: wad.gameDefinitions.text.VICTORY_E3M8, text: 'E3TEXT' },
+        'E4M8': { flat: wad.gameDefinitions.text.VICTORY_E4M8, text: 'E4TEXT' },
+        'MAP06': { flat: wad.gameDefinitions.text.VICTORY_MAP06, text: texts.c1 },
+        'MAP11': { flat: wad.gameDefinitions.text.VICTORY_MAP11, text: texts.c2 },
+        'MAP20': { flat: wad.gameDefinitions.text.VICTORY_MAP20, text: texts.c3 },
+        'MAP30': { flat: wad.gameDefinitions.text.VICTORY_MAP30, text: texts.c4 },
+        'MAP15': { flat: wad.gameDefinitions.text.VICTORY_MAP15, text: texts.c5 },
+        'MAP31': { flat: wad.gameDefinitions.text.VICTORY_MAP31, text: texts.c6 },
     };
 
     const victoryFlat = data[mapName]?.flat;

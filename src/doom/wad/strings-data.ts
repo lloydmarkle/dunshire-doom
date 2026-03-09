@@ -1,6 +1,6 @@
 // kind of internal game strings but they can be remapped via DEHACKED
 // HACX apparently remaps a lot of these
-export const mapMusic = {
+const mapMusic = {
     // General music tracks
     D_INTRO: 'INTRO',
     D_INTER: 'INTER',
@@ -44,4 +44,19 @@ export const mapMusic = {
     D2MUS_31: "EVIL",
     D2MUS_32: "ULTIMA",
 }
-export const strings = { ...mapMusic };
+
+const backgroundImages = {
+    // VictoryText flats
+    VICTORY_E1M8: 'FLOOR4_8',
+    VICTORY_E2M8: 'SFLR6_1',
+    VICTORY_E3M8: 'MFLR8_4',
+    VICTORY_E4M8: 'MFLR8_3',
+    VICTORY_MAP06: 'SLIME16',
+    VICTORY_MAP11: 'RROCK14',
+    VICTORY_MAP20: 'RROCK07',
+    VICTORY_MAP30: 'RROCK17',
+    VICTORY_MAP15: 'RROCK13',
+    VICTORY_MAP31: 'RROCK19',
+}
+
+export const strings = { ...mapMusic, ...backgroundImages };

@@ -31,8 +31,8 @@ export const keyboardCheatControls: Action<HTMLElement, Params> = (node, params)
         const showPlayerInfo = useAppContext().settings.showPlayerInfo;
         const editor = useAppContext().editor;
         cheatStrings = [
-            new CheatCode(game, 'idclip', toggleFn(game.settings.noclip, 'No clipping mode')),
-            new CheatCode(game, 'idspispopd', toggleFn(game.settings.noclip, 'No clipping mode')),
+            new CheatCode(game, 'idclip', toggleFn(game.settings.noclip, 'M_NOCLIP')),
+            new CheatCode(game, 'idspispopd', toggleFn(game.settings.noclip, 'M_NOCLIP')),
             new CheatCode(game, 'iddqd', toggleFn(game.settings.invicibility, 'Degreelessness mode')),
             new CheatCode(game, 'idfa', idfa),
             new CheatCode(game, 'idkfa', idkfa),
@@ -41,7 +41,7 @@ export const keyboardCheatControls: Action<HTMLElement, Params> = (node, params)
             new CheatCode(game, 'idmypos', toggleFn(showPlayerInfo, 'Player info')),
             new CheatCode(game, 'idchoppers', idchoppers),
             // only shows the message
-            new CheatCode(game, 'idbehold', (game) => game.map?.val?.player?.hudMessage?.set('inVuln, Str, Inviso, Rad, Allmap, or Lite-amp')),
+            new CheatCode(game, 'idbehold', (game) => game.map?.val.player.hudMessage.set(game.wad._T('M_IDBEHOLD'))),
             // actually applies the powerup
             new CheatCode(game, 'idbeholdv', idbeholdInvulnerable),
             new CheatCode(game, 'idbeholds', idbeholdBerserk),
@@ -103,11 +103,14 @@ const toggleInspector = (editor: Writable<any>) => (game: Game) => {
 
 const toggleFn = (v: Store<boolean>, message: string) => (game: Game) => {
     v.set(!v.val);
-    game.map.val?.player?.hudMessage?.set(message + ' ' + (v.val ? 'ON' : 'OFF'));
+    game.map.val?.player?.hudMessage?.set(
+        game.wad.gameDefinitions.text[message + '_' + (v.val ? 'ON' : 'OFF')]
+        ?? message + ' ' + (v.val ? 'ON' : 'OFF')
+    );
 };
 
 const idbehold = (powerup: (inv: PlayerInventory) => void) => (game: Game) => {
-    game.map?.val?.player?.hudMessage?.set('Power-up Toggled');
+    game.map?.val?.player?.hudMessage?.set(game.wad._T('M_POWERUP'));
     game.map?.val?.player?.inventory?.update(inv => {
         powerup(inv);
         return inv;
@@ -132,7 +135,7 @@ export function idkfa(game: Game) {
         return inv;
     });
     addFullAmmo(game);
-    game.map.val?.player?.hudMessage?.set('Very Happy Ammo Added');
+    game.map.val?.player?.hudMessage?.set(game.wad._T('M_IDKFA'));
 }
 
 function addFullAmmo(game: Game) {
@@ -165,7 +168,7 @@ function addFullAmmo(game: Game) {
 
 export function idfa(game: Game) {
     addFullAmmo(game);
-    game.map.val?.player?.hudMessage?.set('Ammo (no keys) Added');
+    game.map.val?.player?.hudMessage?.set(game.wad._T('M_IDFA'));
 }
 
 function warp(game: Game, extra: string[]) {
@@ -176,7 +179,7 @@ function warp(game: Game, extra: string[]) {
 }
 
 export function idclev(game: Game, mapName: string) {
-    game.map.val?.player?.hudMessage?.set('Changing Level...');
+    game.map.val?.player?.hudMessage?.set(game.wad._T('M_CHANGEMAP'));
     game.resetInventory();
     game.startMap(mapName);
 }
@@ -186,19 +189,19 @@ function changeMusic(game: Game, extra: string[]) {
     if (game.wad.mapNames.includes(mapName)) {
         idmus(game, mapName);
     } else {
-        game.map.val?.player?.hudMessage?.set('IMPOSSIBLE SELECTION');
+        game.map.val?.player?.hudMessage?.set(game.wad._T('M_MUSSELECT'));
     }
 }
 
 export function idmus(game: Game, mapName: string) {
-    game.map.val?.player?.hudMessage?.set('Music Change');
+    game.map.val?.player?.hudMessage?.set(game.wad._T('M_MUSCHANGED'));
     game.map?.val?.musicTrack?.set(mapMusicTrack(game, mapName));
 }
 
 export function idchoppers(game: Game) {
     if (game.map.val?.player) {
         const player = game.map.val?.player;
-        player.hudMessage?.set("... doesn't suck - GM");
+        player.hudMessage?.set(game.wad._T('M_CHOPPERS'));
         if (player.inventory.val.weapons[1]) {
             return;
         }

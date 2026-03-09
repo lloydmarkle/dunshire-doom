@@ -75,7 +75,7 @@
         const img = $lastRenderScreenshot ?? "";
         const save = exportMap(map);
         sgs.storeGame(name, img, map.game, save, id === -1 ? undefined : id);
-        map.player.hudMessage.set('Game saved.');
+        map.player.hudMessage.set(game.wad._T('M_SAVED'));
         menuSounds.sfx.pistol();
         resumeGame();
     }

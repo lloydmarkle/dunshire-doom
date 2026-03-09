@@ -69,6 +69,27 @@ export const strings = {
     PD_ANYKEY: 'You need a key to open this door',
     PD_ANYKEYO: 'You need a key to activate this object',
 
+    // miscellaneous ui strings
+    M_SAVED: 'Game saved.',
+    M_NOCLIP_ON: 'No clipping Mode ON',
+    M_NOCLIP_OFF: 'No clipping Mode OFF',
+    M_IDDQD_ON: 'Degreelessness mode ON',
+    M_IDDQD_OFF: 'Degreelessness mode OFF',
+    M_MAPMARK: 'Marked spot %d',
+    M_MAPROTATE_ON: 'Rotate mode ON',
+    M_MAPROTATE_OFF: 'Rotate mode OFF',
+    M_MAPFOLLOW_ON: 'Follow mode ON',
+    M_MAPFOLLOW_OFF: 'Follow mode OFF',
+    M_MAPCLEAR: 'All marks cleared',
+    M_POWERUP: 'Power-up Toggled',
+    M_IDBEHOLD: 'inVuln, Str, Inviso, Rad, Allmap, or Lite-amp',
+    M_IDKFA: 'Very Happy Ammo Added',
+    M_IDFA: 'Ammo (no keys) Added',
+    M_CHANGEMAP: 'Changing Level...',
+    M_MUSSELECT: 'IMPOSSIBLE SELECTION',
+    M_MUSCHANGED: 'Music Change',
+    M_CHOPPERS: "... doesn't suck - GM",
+
     // Victory screens
     // Doom II's cast of characters
     CC_ZOMBIE: 'ZOMBIEMAN',

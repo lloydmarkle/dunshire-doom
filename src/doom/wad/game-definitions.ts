@@ -1,7 +1,7 @@
 import { ActionIndex, createMapObjectInfo, createState, mapObjectInfo as defaultMapObjectInfo, states as defaultStates, MFFlags, SpriteNames } from "../doom-things-info";
 import { allWeapons as defaultWeapons, MBFWeaponFlags, PlayerWeapon } from "../things/weapon-defs";
 import type { DoomWad } from "./doomwad";
-import { mapMusic } from "./strings-data";
+import { strings as dataStrings } from "./strings-data";
 import { strings as englishStrings } from './strings-english';
 
 export type MessageId = keyof typeof englishStrings;
@@ -19,7 +19,7 @@ export function loadGameDefinitions(wad: DoomWad) {
     let info = defaultMapObjectInfo.map(e => ({ ...e }));
     let weapons = defaultWeapons.map(e => ({ ...e }));
     let ammo = { ...defaultAmmoTypes };
-    let text = { ...englishStrings, ...mapMusic };
+    let text = { ...englishStrings, ...dataStrings };
     Object.keys(ammo).forEach(k => ammo[k] = { ...ammo[k] });
 
     const defs = { states, info, weapons, ammo, text };
@@ -34,6 +34,7 @@ type RemoveFirst<T extends unknown[]> = T extends [infer _First, ...infer R] ? R
 function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
     let lcActions = new Map(Object.keys(ActionIndex).map(e => [e.toLowerCase(), ActionIndex[e]]));
     const lines = new TextDecoder().decode(data).split('\n').map(e => e.trim());
+    let dehackedWarnings: string[] = [];
     let i = 0;
 
     while (i < lines.length) {
@@ -54,9 +55,13 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
         }
         i += 1;
     }
+    if (dehackedWarnings.length) {
+        console.warn('[DEHACKED]:', dehackedWarnings);
+    }
 
     function applyTextLine() {
-        const [_, matchLen, replaceLen] = (/text (\d+) (\d+)/i.exec(lines[i]) ?? []).map((e: string) => parseInt(e));
+        const lineRe = /text (\d+) (\d+)/i;
+        const [_, matchLen, replaceLen] = (lineRe.exec(lines[i]) ?? []).map((e: string) => parseInt(e));
         if (isNaN(matchLen) || isNaN(replaceLen)) {
             // should happen but still..
             warn(`invalid text replace ${matchLen}:${replaceLen}`);
@@ -65,19 +70,28 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
         let _splitIndex = 0;
 
         let matcher = readString(matchLen).toLowerCase();
+        // there are some strings we simply don't care about replacing
+        if (matcher.includes('c:/') || matcher.includes('c:\\') || matcher.endsWith('.wad') || matcher.endsWith('.pcx') || matcher.endsWith('.dsg')) {
+            return;
+        }
         let replace = readString(replaceLen);
+
         for (const [key, text] of Object.entries(gameDef.text)) {
             if (text.toLowerCase().startsWith(matcher)) {
                 gameDef.text[key] = replace;
                 return;
             }
         }
-        console.warn(`unable to replace text ${matchLen}:${replaceLen} "${matcher}"`)
+        warn(`unable to replace text ${matchLen}:${replaceLen} "${matcher}"`)
 
         function readString(len: number) {
             let text = '';
             // keep reading lines until we hit character len
             while (text.length < len && i < lines.length) {
+                if (lineRe.test(lines[i + 1])) {
+                    break;
+                }
+
                 i += 1;
                 const line = lines[i] + '\n';
                 if (_splitIndex || text.length + line.length < len) {
@@ -90,7 +104,7 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
                     break;
                 }
             }
-            return text.substring(0, len);
+            return text.substring(0, len).trim();
         }
     }
 
@@ -263,7 +277,7 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
 
     // common functions
     function warn(msg: string) {
-        console.warn(`[DEHACKED] ${msg} at line:${i+1}`);
+        dehackedWarnings.push(`${msg} at line:${i+1}`)
     }
 
     function fieldValueTokens(): [string, number] {

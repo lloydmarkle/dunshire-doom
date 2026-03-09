@@ -1,7 +1,7 @@
 <script lang="ts">
     import VictoryArt from "./VictoryArt.svelte";
     import VictoryCast from "./VictoryCast.svelte";
-    import VictoryText, { hasVictoryText } from "./VictoryText.svelte";
+    import VictoryText from "./VictoryText.svelte";
     import Summary from "./Summary.svelte";
     import { type IntermissionScreen } from "../../doom";
     import { useDoom } from "../DoomContext";
@@ -19,7 +19,7 @@
     let mapName = $derived(details.finishedMap.name);
     let episodeEnd = $derived(mapName.endsWith('M8'));
     let summaryComplete = $derived(episodeEnd);
-    let textComplete = $derived(!hasVictoryText(mapName));
+    let textComplete = $derived(!wad.gameDefinitions.text['VICTORY_' + mapName]);
     let artComplete = $derived(!episodeEnd);
     $effect(() => {
         if (summaryComplete && textComplete && artComplete && mapName !== 'MAP30' && !episodeEnd) {
