@@ -3,8 +3,8 @@ import { type MapObject, PlayerMapObject } from "./map-object";
 import { MFFlags, MapObjectIndex, SoundIndex, StateIndex } from "./doom-things-info";
 import type { MapRuntime } from "./map-runtime";
 import { zeroVec, type LineDef, type Sector, type TraceParams, baseMoveTrace } from "./map-data";
-import { _T, type MessageId } from "./text";
 import { Matrix4, Vector3 } from "three";
+import type { MessageId } from "../doom";
 
 // why functions? To get around lexical scoping rules. I could also use function instead of arrows
 // or maybe remove the whole "definition" idea.
@@ -840,7 +840,7 @@ const createDoorAction =
     }
     const missingKey = def.keys && mobj instanceof PlayerMapObject && keyMissingMessage(mobj.inventory.val.keys, def);
     if (missingKey) {
-        mobj.hudMessage.set(_T(missingKey));
+        mobj.hudMessage.set(mobj.map.game.wad._T(missingKey));
         mobj.map.game.playSound(SoundIndex.sfx_oof);
         return;
     }

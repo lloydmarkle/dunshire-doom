@@ -2,9 +2,9 @@ import { type ThingType } from '.';
 import { SoundIndex } from '../doom-things-info';
 import { ticksPerSecond } from '../math';
 import type { AmmoType, PlayerInventory, PlayerMapObject } from "../map-object";
-import type { MessageId } from '../text';
 import { giveAmmo } from './ammunitions';
 import { itemPickedUp, noPickUp } from './pickup';
+import type { MessageId } from '../wad/game-definitions';
 
 
 function giveArmor(amount: number, type: 1 | 2) {

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { useDoom } from "../DoomContext";
-    import { _T, MapData, MapObjectIndex, MapRuntime, StateIndex, type Sprite } from "../../doom";
+    import { MapData, MapObjectIndex, MapRuntime, StateIndex } from "../../doom";
     import STText from "../Components/STText.svelte";
     import Picture from "../Components/Picture.svelte";
     import { onMount } from "svelte";
@@ -14,23 +14,23 @@
     let map = new MapRuntime('MAP30', mapData, game);
     let castNumber = 0;
     const cast: [MapObjectIndex, string][] = [
-        [MapObjectIndex.MT_POSSESSED, _T('CC_ZOMBIE')],
-        [MapObjectIndex.MT_SHOTGUY, _T('CC_SHOTGUN')],
-        [MapObjectIndex.MT_CHAINGUY, _T('CC_HEAVY')],
-        [MapObjectIndex.MT_TROOP, _T('CC_IMP')],
-        [MapObjectIndex.MT_SERGEANT, _T('CC_DEMON')],
-        [MapObjectIndex.MT_SKULL, _T('CC_LOST')],
-        [MapObjectIndex.MT_HEAD, _T('CC_CACO')],
-        [MapObjectIndex.MT_KNIGHT, _T('CC_HELL')],
-        [MapObjectIndex.MT_BRUISER, _T('CC_BARON')],
-        [MapObjectIndex.MT_BABY, _T('CC_ARACH')],
-        [MapObjectIndex.MT_PAIN, _T('CC_PAIN')],
-        [MapObjectIndex.MT_UNDEAD, _T('CC_REVEN')],
-        [MapObjectIndex.MT_FATSO, _T('CC_MANCU')],
-        [MapObjectIndex.MT_VILE, _T('CC_ARCH')],
-        [MapObjectIndex.MT_SPIDER, _T('CC_SPIDER')],
-        [MapObjectIndex.MT_CYBORG, _T('CC_CYBER')],
-        [MapObjectIndex.MT_PLAYER, _T('CC_HERO')],
+        [MapObjectIndex.MT_POSSESSED, wad._T('CC_ZOMBIE')],
+        [MapObjectIndex.MT_SHOTGUY, wad._T('CC_SHOTGUN')],
+        [MapObjectIndex.MT_CHAINGUY, wad._T('CC_HEAVY')],
+        [MapObjectIndex.MT_TROOP, wad._T('CC_IMP')],
+        [MapObjectIndex.MT_SERGEANT, wad._T('CC_DEMON')],
+        [MapObjectIndex.MT_SKULL, wad._T('CC_LOST')],
+        [MapObjectIndex.MT_HEAD, wad._T('CC_CACO')],
+        [MapObjectIndex.MT_KNIGHT, wad._T('CC_HELL')],
+        [MapObjectIndex.MT_BRUISER, wad._T('CC_BARON')],
+        [MapObjectIndex.MT_BABY, wad._T('CC_ARACH')],
+        [MapObjectIndex.MT_PAIN, wad._T('CC_PAIN')],
+        [MapObjectIndex.MT_UNDEAD, wad._T('CC_REVEN')],
+        [MapObjectIndex.MT_FATSO, wad._T('CC_MANCU')],
+        [MapObjectIndex.MT_VILE, wad._T('CC_ARCH')],
+        [MapObjectIndex.MT_SPIDER, wad._T('CC_SPIDER')],
+        [MapObjectIndex.MT_CYBORG, wad._T('CC_CYBER')],
+        [MapObjectIndex.MT_PLAYER, wad._T('CC_HERO')],
     ];
 
     let mobj = map.spawn(cast[castNumber][0], 0, 0);

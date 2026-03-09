@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { _T, type MessageId, type PlayerMapObject } from "../../doom";
+    import { type MessageId, type PlayerMapObject } from "../../doom";
     import Picture, { imageDataUrl } from "../Components/Picture.svelte";
     import Face from "./Face.svelte";
     import KeyCard from "./KeyCard.svelte";
@@ -15,7 +15,7 @@
 
     const wadFlavour = iwadFlavour(player.map.game.wad);
     const mapNum = parseInt(player.map.name.substring(3, 5));
-    const automapMapName = _T((
+    const automapMapName = player.map.game.wad._T((
         wadFlavour === 'plutonia' ? 'PHUSTR_' + mapNum :
         wadFlavour === 'tnt' ? 'THUSTR_' + mapNum :
         !player.map.game.episodic ? 'HUSTR_' + mapNum :

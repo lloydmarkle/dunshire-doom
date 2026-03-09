@@ -2,7 +2,8 @@ import { type Picture, type Palette, PatchPicture, LumpPicture, FlatPicture } fr
 import { Color } from 'three';
 import { dword, int16, lumpString, pnamesLump, textureLump, word, type Lump, type Texture, type WadFile } from './wadfile.ts';
 import { SoundIndex } from '../doom-things-info.ts';
-import { loadGameDefinitions } from './game-definitions.ts';
+import { type MessageId, loadGameDefinitions } from './game-definitions.ts';
+export type { MessageId } from './game-definitions.ts'
 
 interface SpriteFrame {
     name: string;
@@ -346,6 +347,12 @@ export class DoomWad {
             }
         }
         return null;
+    }
+
+    _T(key: MessageId) {
+        // A quick localization hack. I'm not sure I'll ever actually localize these strings but it's not hard to add
+        // now and will (potentially) avoid a bunch of find/replace later
+        return this.gameDefinitions.text[key];
     }
 }
 

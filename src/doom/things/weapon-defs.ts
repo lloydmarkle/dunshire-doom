@@ -3,8 +3,8 @@ import { SoundIndex, StateIndex } from "../doom-things-info";
 import type { PlayerInventory, PlayerMapObject } from "../map-object";
 import { createSprite, stateMachine, type SpriteState } from "../sprite";
 import { weaponActions, weaponBottom } from "./weapons";
-import type { MessageId } from "../text";
 import { propagateSound } from "./monsters";
+import type { MessageId } from "../wad/game-definitions";
 
 export type WeaponName =
     'chainsaw' | 'fist' | 'pistol' | 'super shotgun' | 'shotgun' | 'chaingun' | 'rocket launcher' | 'plasma rifle' | 'bfg';

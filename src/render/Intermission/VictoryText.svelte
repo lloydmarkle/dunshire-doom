@@ -18,7 +18,7 @@
 </script>
 <script lang="ts">
     import { useDoom } from "../DoomContext";
-    import { DoomWad, type MessageId, _T } from "../../doom";
+    import { DoomWad, type MessageId } from "../../doom";
     import STText from "../Components/STText.svelte";
     import { imageDataUrl } from '../Components/Picture.svelte';
 
@@ -55,7 +55,7 @@
 
     const victoryFlat = data[mapName]?.flat;
 
-    const victoryText = _T(data[mapName]?.text ?? 'CC_ARACH');
+    const victoryText = wad._T(data[mapName]?.text ?? 'CC_ARACH');
     const width = 8 * victoryText.split('\n').reduce((max, line) => Math.max(max, line.length), 0);
     const height = 8 * victoryText.split('\n').length;
 

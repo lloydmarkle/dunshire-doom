@@ -9,7 +9,6 @@ import { mobjStateMachine } from "./sprite";
 import type { MapRuntime } from "./map-runtime";
 import type { PlayerWeapon, ThingSpec, InventoryWeapon } from "./things";
 import { exitLevel } from "./specials";
-import { _T } from "./text";
 import { MoveDirection } from "./things/monsters";
 
 export const angleBetween = (mobj1: MapObject, mobj2: MapObject) =>
@@ -1001,7 +1000,7 @@ export class PlayerMapObject extends MapObject {
         if (pickedUp) {
             // TODO: only play sound for local player, not remote players
             this.map.game.playSound(pickedUp.sound);
-            this.hudMessage.set(_T(pickedUp.message));
+            this.hudMessage.set(this.map.game.wad._T(pickedUp.message));
             this.stats.items += mobj.info.flags & MFFlags.MF_COUNTITEM ? 1 : 0;
             this.bonusCount.update(val => val + 6);
             if (pickedUp.removeMapObject) {

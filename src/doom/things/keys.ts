@@ -1,7 +1,7 @@
 import type { ThingType } from '.';
 import { SoundIndex } from '../doom-things-info';
 import type { PlayerMapObject } from "../map-object";
-import type { MessageId } from '../text';
+import type { MessageId } from '../wad/game-definitions';
 import { itemPickedUp } from './pickup';
 
 export const keys: ThingType[] = [

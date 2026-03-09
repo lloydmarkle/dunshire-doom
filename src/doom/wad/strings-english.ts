@@ -1,4 +1,6 @@
-// These are pretty much copied from d_englsh.h and turned into JSON
+// These are pretty much copied from d_english.h and turned into JSON
+// I've also augmented it with common strings from dehacked: https://www.aspectsweb.co.uk/dehacked/dehex/boomdeh.txt
+// I've used some different formatting though so I have to remap in game-definitions.
 export const strings = {
     // Items
     GOTARMOR: 'Picked up the armor.',

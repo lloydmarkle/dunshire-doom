@@ -20,9 +20,9 @@ describe('wad', () => {
             harmonyWad = loadWad(['doom2', 'harmonyc']);
         })
 
-        it('defines a game with 967 states and 137 map objects', () => {
+        it('defines a game with 968 states and 137 map objects', () => {
             const wad = loadWad(['doom']);
-            expect(wad.gameDefinitions.states.length).to.equal(967)
+            expect(wad.gameDefinitions.states.length).to.equal(968)
             expect(wad.gameDefinitions.info.length).to.equal(137)
         });
 
@@ -86,6 +86,29 @@ describe('wad', () => {
         it('dehacked ammo block configures ammo', () => {
             expect(harmonyWad.gameDefinitions.ammo['shells'].pickup).to.equal(2);
             expect(harmonyWad.gameDefinitions.ammo['shells'].max).to.equal(24);
+        });
+
+        it('dehacked text blocks replace text', () => {
+            expect(harmonyWad._T('HUSTR_24')).to.equal('map24: empty map')
+            expect(harmonyWad._T('HUSTR_11')).to.equal('map11: echidna')
+            expect(harmonyWad._T('HUSTR_10')).to.equal('map10: the radioactive zone')
+            expect(harmonyWad._T('GOTCELL')).to.equal('Chaos bar')
+            expect(harmonyWad._T('C1TEXT').split('\n')).to.deep.equal([
+                "",
+                "",
+                "YOUR LEADER AND FRIEND AMIRA WAS ABDUCTED.",
+                "THE MUTANTS OF THE PAX POX HAVE TAKEN HER",
+                "BUT YOU DON'T KNOW WHERE TO.",
+                "",
+                "THIS WEAPONS FACTORY PRODUCED MANY OF THE",
+                "WEAPONS THAT HELPED CREATE THE MUTANTS.",
+                "IT MAKES SENSE YOU WILL BE ABLE TO FIND MORE",
+                "INFORMATION HERE AND HOPEFULLY A WAY TO",
+                "END THE PAX POX ONCE AND FOR ALL...",
+                "",
+                "HERE WE GO!",
+                "",
+            ])
         });
     });
 });

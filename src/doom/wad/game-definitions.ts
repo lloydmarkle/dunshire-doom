@@ -1,6 +1,9 @@
 import { ActionIndex, createMapObjectInfo, createState, mapObjectInfo as defaultMapObjectInfo, states as defaultStates, MFFlags, SpriteNames } from "../doom-things-info";
 import { allWeapons as defaultWeapons, MBFWeaponFlags, PlayerWeapon } from "../things/weapon-defs";
 import type { DoomWad } from "./doomwad";
+import { strings as englishStrings } from './strings-english';
+
+export type MessageId = keyof typeof englishStrings;
 
 const defaultAmmoTypes = {
     bullets: { initial: 50, pickup: 10, max: 200 },
@@ -15,9 +18,10 @@ export function loadGameDefinitions(wad: DoomWad) {
     let info = defaultMapObjectInfo.map(e => ({ ...e }));
     let weapons = defaultWeapons.map(e => ({ ...e }));
     let ammo = { ...defaultAmmoTypes };
+    let text = { ...englishStrings };
     Object.keys(ammo).forEach(k => ammo[k] = { ...ammo[k] });
 
-    const defs = { states, info, weapons, ammo };
+    const defs = { states, info, weapons, ammo, text };
     const dehacked = wad.optionalLump('DEHACKED');
     if (dehacked) {
         applyDehacked(dehacked.data, defs);
@@ -34,6 +38,8 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
     while (i < lines.length) {
         if (lines[i] === '[CODEPTR]') {
             applyCodePtr();
+        } else if (/text \d+ \d+/i.test(lines[i])) {
+            applyTextLine();
         } else if (lines[i].toLowerCase().startsWith('ammo')) {
             applyAmmoBlock();
         } else if (lines[i].toLowerCase().startsWith('weapon')) {
@@ -46,6 +52,45 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             applyThingBlock();
         }
         i += 1;
+    }
+
+    function applyTextLine() {
+        const [_, matchLen, replaceLen] = (/text (\d+) (\d+)/i.exec(lines[i]) ?? []).map((e: string) => parseInt(e));
+        if (isNaN(matchLen) || isNaN(replaceLen)) {
+            // should happen but still..
+            warn(`invalid text replace ${matchLen}:${replaceLen}`);
+            return;
+        }
+        let _splitIndex = 0;
+
+        let matcher = readString(matchLen).toLowerCase();
+        let replace = readString(replaceLen);
+        for (const [key, text] of Object.entries(gameDef.text)) {
+            if (text.toLowerCase().startsWith(matcher)) {
+                gameDef.text[key] = replace;
+                return;
+            }
+        }
+        console.warn(`unable to replace text ${matchLen}:${replaceLen} "${matcher}"`)
+
+        function readString(len: number) {
+            let text = '';
+            // keep reading lines until we hit character len
+            while (text.length < len && i < lines.length) {
+                i += 1;
+                const line = lines[i] + '\n';
+                if (_splitIndex || text.length + line.length < len) {
+                    text += line.substring(_splitIndex);
+                    _splitIndex = 0;
+                } else {
+                    _splitIndex = len - text.length;
+                    text += line.substring(0, _splitIndex);
+                    i -= 1; // redo this line
+                    break;
+                }
+            }
+            return text.substring(0, len);
+        }
     }
 
     function applyAmmoBlock() {

@@ -1,6 +1,6 @@
 import { SoundIndex } from "../doom-things-info";
 import type { MapObject, PlayerMapObject } from "../map-object";
-import type { MessageId } from "../text";
+import type { MessageId } from "../wad/game-definitions";
 
 // common pickup functions
 type PickupResult = {
