@@ -15,9 +15,11 @@ describe('wad', () => {
     describe('game-def', () => {
         let pd2Wad: DoomWad;
         let harmonyWad: DoomWad;
+        let hacxWad: DoomWad;
         before(() => {
             pd2Wad = loadWad(['doom2', 'PD2']);
             harmonyWad = loadWad(['doom2', 'harmonyc']);
+            hacxWad = loadWad(['doom2', 'hacx']);
         })
 
         it('defines a game with 968 states and 137 map objects', () => {
@@ -72,10 +74,14 @@ describe('wad', () => {
         });
 
         it('dehacked pointer/codep assigns default state action', () => {
-            let hacx = loadWad(['doom2', 'hacx']);
-            expect(hacx.gameDefinitions.states[380].action).to.equal(defaultStates[648].action);
-            expect(hacx.gameDefinitions.states[418].action).to.equal(defaultStates[380].action);
+            expect(hacxWad.gameDefinitions.states[380].action).to.equal(defaultStates[648].action);
+            expect(hacxWad.gameDefinitions.states[418].action).to.equal(defaultStates[380].action);
         });
+
+        it('dehacked remaps music tracks', () => {
+            expect(hacxWad.gameDefinitions.text.D2MUS_01).to.equal('hacx01');
+            expect(hacxWad.gameDefinitions.text.D_DM2INT).to.equal('haxint');
+        })
 
         it('dehacked weapons block changes weapon definitions', () => {
             const pistol = harmonyWad.gameDefinitions.weapons.find(e => e.name === 'pistol').fn();

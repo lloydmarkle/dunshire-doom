@@ -13,7 +13,7 @@
     }
     let { details, musicTrack = $bindable() }: Props = $props();
 
-    const { viewSize, game } = useDoom();
+    const { viewSize, game, wad } = useDoom();
     let scale = $derived(Math.min($viewSize.width / 320, $viewSize.height / 200));
 
     let mapName = $derived(details.finishedMap.name);
@@ -33,11 +33,11 @@
         !artComplete ? 'art' :
         mapName === 'MAP30' ? 'cast' : '');
 
-    $effect(() => { musicTrack =
+    $effect(() => { musicTrack = 'D_' + wad.gameDefinitions.text[
         !summaryComplete ? (game.episodic ? 'D_INTER' : 'D_DM2INT') :
         mapName === 'E3M8' && textComplete ? 'D_BUNNY' :
-        mapName === 'MAP30' && textComplete ? 'D_EVIL' :
-        mapName[0] === 'E' ? 'D_VICTOR' : 'D_READ_M' });
+        mapName === 'MAP30' && textComplete ? 'D2MUS_31' :
+        mapName[0] === 'E' ? 'D_VICTOR' : 'D_READ_M'].toUpperCase() });
 </script>
 
 <WipeContainer key={screenName} >

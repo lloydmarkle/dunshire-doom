@@ -75,7 +75,9 @@
     $: msfx = menuSounds.sfx;
     $: menuSounds.channelGain = (1 / 20 * Math.sqrt(Math.log($maxSoundChannels)));
     $: recentlyUsed = recentlyUsedGames(wads);
-    $: $musicTrack = wad ? (wad.optionalLump('D_DM2TTL') ?? wad.optionalLump('D_INTRO')) : null;
+    $: $musicTrack = !wad ? null : (
+        wad.optionalLump('D_' + wad.gameDefinitions.text['D_DM2TTL'].toUpperCase()) ??
+        wad.optionalLump('D_' + wad.gameDefinitions.text['D_INTRO'].toUpperCase()));
 
     const nullTransition = () => ({ duration: 0 });
     const [send, receive] = crossfade({

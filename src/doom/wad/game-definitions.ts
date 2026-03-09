@@ -1,6 +1,7 @@
 import { ActionIndex, createMapObjectInfo, createState, mapObjectInfo as defaultMapObjectInfo, states as defaultStates, MFFlags, SpriteNames } from "../doom-things-info";
 import { allWeapons as defaultWeapons, MBFWeaponFlags, PlayerWeapon } from "../things/weapon-defs";
 import type { DoomWad } from "./doomwad";
+import { mapMusic } from "./strings-data";
 import { strings as englishStrings } from './strings-english';
 
 export type MessageId = keyof typeof englishStrings;
@@ -18,7 +19,7 @@ export function loadGameDefinitions(wad: DoomWad) {
     let info = defaultMapObjectInfo.map(e => ({ ...e }));
     let weapons = defaultWeapons.map(e => ({ ...e }));
     let ammo = { ...defaultAmmoTypes };
-    let text = { ...englishStrings };
+    let text = { ...englishStrings, ...mapMusic };
     Object.keys(ammo).forEach(k => ammo[k] = { ...ammo[k] });
 
     const defs = { states, info, weapons, ammo, text };

@@ -32,57 +32,14 @@ type MapEvents = {
     ['wall-texture']: [LineDef],
 }
 
-const episode4MusicMap = [
-    'D_E3M4',
-    'D_E3M2',
-    'D_E3M3',
-    'D_E1M5',
-    'D_E2M7',
-    'D_E2M4',
-    'D_E2M6',
-    'D_E2M5',
-    'D_E1M9',
-];
-const doom2MusicMap = [
-    "D_RUNNIN",
-    "D_STALKS",
-    "D_COUNTD",
-    "D_BETWEE",
-    "D_DOOM",
-    "D_THE_DA",
-    "D_SHAWN",
-    "D_DDTBLU",
-    "D_IN_CIT",
-    "D_DEAD",
-    "D_STLKS2",
-    "D_THEDA2",
-    "D_DOOM2",
-    "D_DDTBL2",
-    "D_RUNNI2",
-    "D_DEAD2",
-    "D_STLKS3",
-    "D_ROMERO",
-    "D_SHAWN2",
-    "D_MESSAG",
-    "D_COUNT2",
-    "D_DDTBL3",
-    "D_AMPIE",
-    "D_THEDA3",
-    "D_ADRIAN",
-    "D_MESSG2",
-    "D_ROMER2",
-    "D_TENSE",
-    "D_SHAWN3",
-    "D_OPENIN",
-    "D_EVIL",
-    "D_ULTIMA",
-];
+const episode4MusicMap = ['E3M4', 'E3M2', 'E3M3', 'E1M5', 'E2M7', 'E2M4', 'E2M6', 'E2M5', 'E1M9'];
 export function mapMusicTrack(game: Game, mapName: string) {
     const mapNum = parseInt(mapName.substring(3, 5)) - 1;
-    const trackName = mapName.startsWith('E4') ? episode4MusicMap[mapNum] :
-        game.episodic ? 'D_' + mapName :
-        doom2MusicMap[mapNum];
-    return trackName;
+    const trackName = 'D_' + (
+        mapName.startsWith('E4') ? episode4MusicMap[mapNum] :
+        game.episodic ? mapName :
+        game.wad.gameDefinitions.text['D2MUS_' + mapName.substring(3, 5)]);
+    return trackName.toUpperCase();
 }
 
 interface AnimatedTexture {
