@@ -2,10 +2,23 @@
     // NOTE: map name comparison should match up with const data below. Ideally we would not copy this but I don't have a simple solution
     const mapsWithText = ['E1M8','E2M8','E3M8','E4M8','MAP06','MAP11','MAP20','MAP30','MAP15','MAP31'];
     export const hasVictoryText = (mapName: string) => mapsWithText.includes(mapName);
+
+    export const iwadFlavour = (wad: DoomWad) => {
+        // A hack to decide if we are Doom2, plutonia, or TNT (and it will often be wrong when we've loaded pwads but then
+        // modern PWADs have some kind of map info that we would want to read anyway)
+        const endoom = wad.lumpByName('ENDOOM')
+        const chars = endoom.data.map((c, i) => !(i & 1) ? c : null).filter(e => e);
+        const endoomText = String.fromCharCode(...chars);
+        return (
+            endoomText.includes('Final DOOM: TNT - Evilution') ? 'tnt' :
+            endoomText.includes('Final DOOM: The Plutonia Experiment') ? 'plutonia' :
+            'doom2'
+        );
+    };
 </script>
 <script lang="ts">
     import { useDoom } from "../DoomContext";
-    import { type MessageId, _T } from "../../doom";
+    import { DoomWad, type MessageId, _T } from "../../doom";
     import STText from "../Components/STText.svelte";
     import { imageDataUrl } from '../Components/Picture.svelte';
 
@@ -14,15 +27,11 @@
 
     const { wad, game } = useDoom();
 
-    // A hack to decide if we are Doom2, plutonia, or TNT (and it will often be wrong when we've loaded pwads but then
-    // modern PWADs have some kind of map info that we would want to read anyway)
-    const endoom = wad.lumpByName('ENDOOM')
-    const chars = endoom.data.map((c, i) => !(i & 1) ? c : null).filter(e => e);
-    const endoomText = String.fromCharCode(...chars);
+    const wadFlavour = iwadFlavour(wad);
     const messageFlavour =
-        endoomText.includes('Final DOOM: TNT - Evilution') ? 'T' :
-        endoomText.includes('Final DOOM: The Plutonia Experiment') ? 'P' :
-        'C'
+        wadFlavour === 'tnt' ? 'T' :
+        wadFlavour === 'plutonia' ? 'P' :
+        'C';
     const texts: { [key: string]: MessageId } = {
         c1: `${messageFlavour}1TEXT`,
         c2: `${messageFlavour}2TEXT`,

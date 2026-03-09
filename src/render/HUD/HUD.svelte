@@ -1,15 +1,26 @@
 <script lang="ts">
-    import { type PlayerMapObject } from "../../doom";
+    import { _T, type MessageId, type PlayerMapObject } from "../../doom";
     import Picture, { imageDataUrl } from "../Components/Picture.svelte";
     import Face from "./Face.svelte";
     import KeyCard from "./KeyCard.svelte";
     import HUDMessages from "./HUDMessages.svelte";
     import STNumber from "../Components/STNumber.svelte";
     import { useAppContext, useDoom } from "../DoomContext";
+    import STText from "../Components/STText.svelte";
+    import { iwadFlavour } from "../Intermission/VictoryText.svelte";
 
     export let player: PlayerMapObject;
     const { maxHudScale, hudStyle, extendedHud } = useAppContext().settings;
     const { viewSize, showAutomap } = useDoom();
+
+    const wadFlavour = iwadFlavour(player.map.game.wad);
+    const mapNum = parseInt(player.map.name.substring(3, 5));
+    const automapMapName = _T((
+        wadFlavour === 'plutonia' ? 'PHUSTR_' + mapNum :
+        wadFlavour === 'tnt' ? 'THUSTR_' + mapNum :
+        !player.map.game.episodic ? 'HUSTR_' + mapNum :
+        'HUSTR_' + player.map.name
+    ) as MessageId);
 
     const yScale = (16 / 10) / (4 / 3);
     const { weapon, inventory } = player;
@@ -64,18 +75,26 @@
     {#if showExtendedHud}
         <div
             style:--stat-block-top={$hudStyle === 'bottom' ? "-.8rem" : "2rem"}
-            style:--stat-block-flex-direction={$hudStyle === 'bottom' ? "column" : "column-reverse"}
+            style:--stat-align={$hudStyle === 'bottom' ? "end" : "start"}
             class="stat-block"
         >
-            <span class="stat-time">{timeText}</span>
-            <span class="flex gap-2">
-                K <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalKills}>{killCount}/{player.map.stats.totalKills}</span>
-                I <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalItems}>{itemCount}/{player.map.stats.totalItems}</span>
-                S <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalSecrets}>{secretCount}/{player.map.stats.totalSecrets}</span>
+            <span
+                style:--stat-block-flex-direction={$hudStyle === 'bottom' ? "column" : "column-reverse"}
+                class="stat-counters"
+            >
+                <span class="stat-time">{timeText}</span>
+                <span class="flex gap-2">
+                    K <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalKills}>{killCount}/{player.map.stats.totalKills}</span>
+                    I <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalItems}>{itemCount}/{player.map.stats.totalItems}</span>
+                    S <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalSecrets}>{secretCount}/{player.map.stats.totalSecrets}</span>
+                </span>
             </span>
+            {#if $showAutomap}
+            <span class="map-name"><STText text={automapMapName} /></span>
+            {/if}
         </div>
     {/if}
-    <!-- <Picture name={'STBAR'} /> -->
+
     <div class="ammo">
         {#if $inventory.ammo[$weapon.ammoType]}
             <STNumber sprite='STTNUM' value={$inventory.ammo[$weapon.ammoType].amount} />
@@ -131,13 +150,23 @@
 </div>
 
 <style>
+    .map-name {
+        filter: contrast(200%) saturate(.5) hue-rotate(56deg) brightness(4);
+    }
+
     .stat-block {
         display: flex;
-        flex-direction: var(--stat-block-flex-direction);
+        justify-content: space-between;
+        align-items: var(--stat-align);
         top: var(--stat-block-top);
         font-family: monospace;
         font-size: .4rem;
         line-height: .4rem;
+        width: 100%;
+    }
+    .stat-counters {
+        display: flex;
+        flex-direction: var(--stat-block-flex-direction);
         color: #f60001;
     }
     .stat-time {
