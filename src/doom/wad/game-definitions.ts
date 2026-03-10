@@ -14,17 +14,36 @@ const defaultAmmoTypes = {
     cells: { initial: 0, pickup: 20, max: 300 },
 };
 
+// Doom1 (copied from g_game.c)
+const defaultPartTimes1 = [
+    [30,75,120,90,165,180,180,30,165],
+    [90,90,90,120,90,360,240,30,170],
+    [90,45,90,150,90,90,165,30,135],
+    [165,255,135,150,180,390,135,360,180],
+];
+// Doom2 (and plutonia/tnt)
+const defaultPartTimes2 = [
+    30,90,120,120,90,150,120,120,270,90,	//  1-10
+    210,150,150,150,210,150,420,150,210,150,	// 11-20
+    240,150,180,150,150,300,330,420,300,180,	// 21-30
+    120,30					// 31-32
+];
+
 type GameDefinition = ReturnType<typeof loadGameDefinitions>;
 export function loadGameDefinitions(wad: DoomWad) {
     let states = defaultStates.map(e => ({ ...e }));
     let info = defaultMapObjectInfo.map(e => ({ ...e }));
     let weapons = defaultWeapons.map(e => ({ ...e }));
     let ammo = { ...defaultAmmoTypes };
+    Object.keys(ammo).forEach(k => ammo[k] = { ...ammo[k] });
     let text = { ...englishStrings, ...dataStrings };
     let specCache: { [key in MapObjectIndex]?: ThingSpec } = {};
-    Object.keys(ammo).forEach(k => ammo[k] = { ...ammo[k] });
+    let pars = {
+        'doom1': [...defaultPartTimes1.map(p => [...p])],
+        'doom2': [...defaultPartTimes2],
+    };
 
-    const defs = { states, info, weapons, ammo, text, specCache };
+    const defs = { states, info, weapons, ammo, text, pars, specCache };
     const dehacked = wad.optionalLump('DEHACKED');
     if (dehacked) {
         applyDehacked(dehacked.data, defs);
@@ -46,6 +65,8 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             applyTextLine();
         } else if (lines[i] === '[STRINGS]') {
             applyStringsBlock();
+        } else if (lines[i] === '[PARS]') {
+            applyParTimesBlock();
         } else if (lines[i].toLowerCase().startsWith('ammo')) {
             applyAmmoBlock();
         } else if (lines[i].toLowerCase().startsWith('weapon')) {
@@ -117,6 +138,30 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
         while (continueBlock()) {
             let [key, text] = lines[i].split('=').map(e => e.trim());
             gameDef.text[key] = text.replaceAll('\\n', '\n');
+            i += 1;
+        }
+    }
+
+    function applyParTimesBlock() {
+        const defaultParTime = 10;
+        i += 1;
+        while (continueBlock()) {
+            let parts = lines[i].toLowerCase().split(' ').map(e => e.trim()).filter(e => e.length);
+            if (parts[0] === 'par' && parts.length === 3) {
+                const mapNum = parseInt(parts[1])
+                while (gameDef.pars.doom2.length < mapNum) {
+                    gameDef.pars.doom2.push(defaultParTime);
+                }
+                gameDef.pars.doom2[mapNum] = parseInt(parts[2]);
+            } else if (parts[0] === 'par' && parts.length === 4) {
+                const episodeNum = parseInt(parts[1])
+                while (gameDef.pars.doom1.length < episodeNum) {
+                    gameDef.pars.doom1.push(new Array(9).fill(defaultParTime));
+                }
+                gameDef.pars.doom1[episodeNum][parseInt(parts[2])] = parseInt(parts[3]);
+            } else {
+                warn(`invalid par time ${parts}`)
+            }
             i += 1;
         }
     }

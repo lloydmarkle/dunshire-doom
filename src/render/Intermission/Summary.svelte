@@ -20,21 +20,6 @@
     let episodeMaps = !details.nextMapName.startsWith('MAP');
     let episode = parseInt(details.nextMapName[1]);
 
-    // Doom1 (copied from g_game.c)
-    const parTimes1 = [
-        [30,75,120,90,165,180,180,30,165],
-        [90,90,90,120,90,360,240,30,170],
-        [90,45,90,150,90,90,165,30,135],
-        [165,255,135,150,180,390,135,360,180],
-    ];
-    // Doom2 (and plutonia/tnt)
-    const parTimes2 = [
-        30,90,120,120,90,150,120,120,270,90,	//  1-10
-        210,150,150,150,210,150,420,150,210,150,	// 11-20
-        240,150,180,150,150,300,330,420,300,180,	// 21-30
-        120,30					// 31-32
-    ];
-
     const ticker = (tickRate: number, count: number, total?: number) => {
         count = count ?? 0;
         const target = total ? (count * 100) / total : count;
@@ -71,8 +56,8 @@
     const itemPercent = ticker(2, sum(details.playerStats, 'items'), stats.totalItems);
     const secretPercent = ticker(2, sum(details.playerStats, 'secrets'), stats.totalSecrets);
     const parTime = ticker(3, episodeMaps
-        ? (parTimes1[episode - 1] ?? parTimes1[0])[mapNum(details.finishedMap.name)]
-        : parTimes2[mapNum(details.finishedMap.name)]);
+        ? (game.wad.gameDefinitions.pars.doom1[episode - 1] ?? game.wad.gameDefinitions.pars.doom1[0])[mapNum(details.finishedMap.name)]
+        : game.wad.gameDefinitions.pars.doom2[mapNum(details.finishedMap.name)]);
     const mapTime = ticker(3, stats.elapsedTime);
     const gameTime = ticker(3, details.finishedMap.game.time.playTime);
     const countState: StateFn = (() => {
