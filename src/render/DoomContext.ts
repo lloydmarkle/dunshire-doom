@@ -17,7 +17,7 @@ export const createDefaultSettings = () => {
         spawnMode: store('everything'),
         zAimAssist: store(true),
         xyAimAssist: store(false),
-        invicibility: store(false),
+        invincibility: store(false),
         noclip: store(false),
         automapMode: store('seen'),
         alwaysRun: store(true),

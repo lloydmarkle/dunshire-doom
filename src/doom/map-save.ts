@@ -248,7 +248,7 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
     }
 
     // set cheats settings based on player flags
-    map.game.settings.invicibility.set(Boolean(map.player.info.flags & MFFlags.NO_DAMAGE));
+    map.game.settings.invincibility.set(Boolean(map.player.info.flags & MFFlags.NO_DAMAGE));
     map.game.settings.noclip.set(Boolean(map.player.info.flags & MFFlags.MF_NOCLIP));
     map.game.settings.freeFly.set(Boolean(map.player.info.flags & MFFlags.MF_NOGRAVITY));
 };

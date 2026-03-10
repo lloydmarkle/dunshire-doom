@@ -6,7 +6,7 @@
     import { useAppContext } from "../DoomContext";
 
     export let player: PlayerMapObject;
-    const { invicibility, noclip, freeFly, automapMode } = player.map.game.settings;
+    const { invincibility, noclip, freeFly, automapMode } = player.map.game.settings;
     const { showPlayerInfo } = useAppContext().settings;
     let warpMap = player.map.name;
     let mapMusic = player.map.name;
@@ -30,8 +30,8 @@
 <ul class="menu">
     <li>
         <label class="label cursor-pointer flex gap-2">
-            <div class="label-text"><em>iddqd</em> (invicibility)</div>
-            <input type="checkbox" class="checkbox" bind:checked={$invicibility} />
+            <div class="label-text"><em>iddqd</em> (invincibility)</div>
+            <input type="checkbox" class="checkbox" bind:checked={$invincibility} />
         </label>
     </li>
     <li>

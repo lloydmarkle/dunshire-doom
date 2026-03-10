@@ -9,6 +9,7 @@ import { MapData, type Sector } from "./map-data";
 import { type RNG, TableRNG, tickTime } from "./math";
 import { throwDoomError } from "./error";
 import type { ControllerInput } from "./game-input";
+import type { GameDefinition } from "./wad/game-definitions";
 
 export type GameTime = Game['time'];
 export interface GameSettings {
@@ -30,7 +31,7 @@ export interface GameSettings {
     shotTraceSeconds: Store<number>;
     // useful for birds eye view where we may not want to rotate the camera when the player rotates
     compassMove: Store<boolean>;
-    invicibility: Store<boolean>;
+    invincibility: Store<boolean>;
     cameraMode: Store<'1p' | '3p' | '3p-noclip' | 'bird' | 'ortho' | 'svg'>;
 }
 export type Skill = 1 | 2 | 3 | 4 | 5;
@@ -56,19 +57,19 @@ export interface SoundEmitter {
     time: { tickN: Store<number> };
 }
 
-const defaultInventory = (wad: DoomWad): PlayerInfo => ({
-    health: 100,
+const defaultInventory = (defs: GameDefinition): PlayerInfo => ({
+    health: defs.misc.initialHealth,
     armor: 0,
     armorType: 0,
     ammo: {
-        bullets: { amount: wad.gameDefinitions.ammo['bullets'].initial, max: wad.gameDefinitions.ammo['bullets'].max },
-        shells: { amount: wad.gameDefinitions.ammo['shells'].initial, max: wad.gameDefinitions.ammo['shells'].max },
-        rockets: { amount: wad.gameDefinitions.ammo['rockets'].initial, max: wad.gameDefinitions.ammo['rockets'].max },
-        cells: { amount: wad.gameDefinitions.ammo['cells'].initial, max: wad.gameDefinitions.ammo['cells'].max },
+        bullets: { amount: defs.ammo['bullets'].initial, max: defs.ammo['bullets'].max },
+        shells: { amount: defs.ammo['shells'].initial, max: defs.ammo['shells'].max },
+        rockets: { amount: defs.ammo['rockets'].initial, max: defs.ammo['rockets'].max },
+        cells: { amount: defs.ammo['cells'].initial, max: defs.ammo['cells'].max },
     },
-    lastWeapon: inventoryWeapon.bind(null, wad.gameDefinitions.weapons)('pistol'),
+    lastWeapon: inventoryWeapon.bind(null, defs.weapons)('pistol'),
     // null reserves a slot for the chainsaw to keep weapons in order
-    weapons: ['fist', null, 'pistol'].map(inventoryWeapon.bind(null, wad.gameDefinitions.weapons)),
+    weapons: ['fist', null, 'pistol'].map(inventoryWeapon.bind(null, defs.weapons)),
 });
 
 export class Game implements SoundEmitter {
@@ -111,7 +112,7 @@ export class Game implements SoundEmitter {
         readonly settings: GameSettings,
         readonly mode: 'solo' | 'coop' | 'deathmatch' = 'solo',
     ) {
-        this.inventory = defaultInventory(this.wad)
+        this.inventory = defaultInventory(this.wad.gameDefinitions)
     }
 
     tick(delta: number, timescale = 1) {
@@ -156,7 +157,7 @@ export class Game implements SoundEmitter {
     }
 
     resetInventory() {
-        Object.assign(this.inventory, defaultInventory(this.wad));
+        Object.assign(this.inventory, defaultInventory(this.wad.gameDefinitions));
     }
 
     startMap(mapName: string) {

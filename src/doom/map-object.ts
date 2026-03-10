@@ -566,6 +566,7 @@ export class MapObject {
         }
 
         const setChaseTarget =
+            this.map.game.wad.gameDefinitions.misc.monstersInfight &&
             (!this.chaseThreshold || this.type === MapObjectIndex.MT_VILE)
             && source && this !== source && source.type !== MapObjectIndex.MT_VILE
         if (setChaseTarget) {

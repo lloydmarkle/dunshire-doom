@@ -2,7 +2,7 @@ import { type Picture, type Palette, PatchPicture, LumpPicture, FixedSizePicture
 import { Color } from 'three';
 import { dword, int16, lumpString, pnamesLump, textureLump, word, type Lump, type Texture, type WadFile } from './wadfile.ts';
 import { SoundIndex } from '../doom-things-info.ts';
-import { type MessageId, loadGameDefinitions } from './game-definitions.ts';
+import { type GameDefinition, type MessageId, loadGameDefinitions } from './game-definitions.ts';
 export type { MessageId } from './game-definitions.ts'
 
 interface SpriteFrame {
@@ -32,7 +32,7 @@ export class DoomWad {
     private switchWalls: string[][];
     readonly animatedFlats = new Map<string, TextureAnimation>();
     readonly animatedWalls = new Map<string, TextureAnimation>();
-    readonly gameDefinitions: ReturnType<typeof loadGameDefinitions>;
+    readonly gameDefinitions: GameDefinition;
 
     get mapNames() { return [...this.mapLumps.keys()]; }
     get isIWAD() {

@@ -287,7 +287,7 @@ describe('linedef specials (E2M2)', () => {
             expect(sec.zCeil).to.equal(104);
 
             // move player into crusher
-            game.settings.invicibility.set(true);
+            game.settings.invincibility.set(true);
             map.player.position.set(352, -320, 64);
             map.player.applyPositionChanged();
 
@@ -300,12 +300,12 @@ describe('linedef specials (E2M2)', () => {
         it('damages mobjs (every 4th tick)', () => {
             map.player.position.set(352, -320, 64);
             map.player.applyPositionChanged();
-            game.settings.invicibility.set(false);
+            game.settings.invincibility.set(false);
             let health = map.player.health;
 
             waitTime(game, 4);
             expect(map.player.health + 10).to.equal(health);
-            game.settings.invicibility.set(true);
+            game.settings.invincibility.set(true);
         });
 
         it('plays sounds every 8 tics during move and at stops', () => {

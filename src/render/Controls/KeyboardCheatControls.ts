@@ -33,7 +33,7 @@ export const keyboardCheatControls: Action<HTMLElement, Params> = (node, params)
         cheatStrings = [
             new CheatCode(game, 'idclip', toggleFn(game.settings.noclip, 'M_NOCLIP')),
             new CheatCode(game, 'idspispopd', toggleFn(game.settings.noclip, 'M_NOCLIP')),
-            new CheatCode(game, 'iddqd', toggleFn(game.settings.invicibility, 'Degreelessness mode')),
+            new CheatCode(game, 'iddqd', toggleFn(game.settings.invincibility, 'Degreelessness mode')),
             new CheatCode(game, 'idfa', idfa),
             new CheatCode(game, 'idkfa', idkfa),
             new CheatCode(game, 'idclev??', warp),
@@ -134,11 +134,11 @@ export function idkfa(game: Game) {
         inv.keys = 'byrBYR';
         return inv;
     });
-    addFullAmmo(game);
+    addFullAmmo(game, game.wad.gameDefinitions.misc.idkfaArmorClass, game.wad.gameDefinitions.misc.idkfaArmor);
     game.map.val?.player?.hudMessage?.set(game.wad._T('M_IDKFA'));
 }
 
-function addFullAmmo(game: Game) {
+function addFullAmmo(game: Game, armorClass: 1 | 2, armorAmount: number) {
     const player = game.map?.val?.player;
     game.map?.val?.player?.inventory?.update(inv => {
         Object.keys(inv.ammo).forEach(key => inv.ammo[key].max = game.wad.gameDefinitions.ammo[key].max * 2);
@@ -160,14 +160,14 @@ function addFullAmmo(game: Game) {
             w[w.findIndex(e => e.name === 'super shotgun')] = undefined;
         }
         inv.weapons = w;
-        inv.armorType = 2;
-        inv.armor = 200;
+        inv.armorType = armorClass;
+        inv.armor = armorAmount;
         return inv;
     });
 }
 
 export function idfa(game: Game) {
-    addFullAmmo(game);
+    addFullAmmo(game, game.wad.gameDefinitions.misc.idfaArmorClass, game.wad.gameDefinitions.misc.idfaArmor);
     game.map.val?.player?.hudMessage?.set(game.wad._T('M_IDFA'));
 }
 

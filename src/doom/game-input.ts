@@ -56,7 +56,9 @@ export class GameInput {
         this.alwaysRun = this.map.game.settings.alwaysRun;
         this.compassMove = this.map.game.settings.compassMove;
         this.map.disposables.push(
-            this.map.game.settings.invicibility.subscribe(toggleBit(this.player, MFFlags.NO_DAMAGE)),
+            this.map.game.settings.invincibility.subscribe(val =>
+                this.player.health = val ? map.game.wad.gameDefinitions.misc.invlunHealth : this.player.health),
+            this.map.game.settings.invincibility.subscribe(toggleBit(this.player, MFFlags.NO_DAMAGE)),
             this.map.game.settings.noclip.subscribe(toggleBit(this.player, MFFlags.MF_NOCLIP)),
             this.map.game.settings.freeFly.subscribe(toggleBit(this.player, MFFlags.MF_NOGRAVITY)),
             // TODO: this doesn't belong here but I can't think of a better place at the moment :(

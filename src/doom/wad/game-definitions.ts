@@ -7,6 +7,24 @@ import { strings as englishStrings } from './strings-english';
 
 export type MessageId = keyof typeof englishStrings;
 
+type ArmorClass = 1 | 2;
+const defaultMiscSettings = {
+    initialHealth: 100,
+    maxHealth: 200,
+    maxArmor: 200,
+    greenArmorClass: 1  as ArmorClass,
+    blueArmorClass: 2  as ArmorClass,
+    maxSoulsphere: 200,
+    soulsphereHealth: 100,
+    megasphereHealth: 200,
+    invlunHealth: 100,
+    idfaArmor: 200,
+    idfaArmorClass: 2 as ArmorClass,
+    idkfaArmor: 200,
+    idkfaArmorClass: 2 as ArmorClass,
+    monstersInfight: true,
+}
+
 const defaultAmmoTypes = {
     bullets: { initial: 50, pickup: 10, max: 200 },
     shells: { initial: 0, pickup: 4, max: 50 },
@@ -29,7 +47,7 @@ const defaultPartTimes2 = [
     120,30					// 31-32
 ];
 
-type GameDefinition = ReturnType<typeof loadGameDefinitions>;
+export type GameDefinition = ReturnType<typeof loadGameDefinitions>;
 export function loadGameDefinitions(wad: DoomWad) {
     let states = defaultStates.map(e => ({ ...e }));
     let info = defaultMapObjectInfo.map(e => ({ ...e }));
@@ -38,12 +56,13 @@ export function loadGameDefinitions(wad: DoomWad) {
     Object.keys(ammo).forEach(k => ammo[k] = { ...ammo[k] });
     let text = { ...englishStrings, ...dataStrings };
     let specCache: { [key in MapObjectIndex]?: ThingSpec } = {};
+    let misc = { ...defaultMiscSettings };
     let pars = {
         'doom1': [...defaultPartTimes1.map(p => [...p])],
         'doom2': [...defaultPartTimes2],
     };
 
-    const defs = { states, info, weapons, ammo, text, pars, specCache };
+    const defs = { states, info, weapons, ammo, text, pars, misc, specCache };
     const dehacked = wad.optionalLump('DEHACKED');
     if (dehacked) {
         applyDehacked(dehacked.data, defs);
@@ -61,6 +80,8 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
     while (i < lines.length) {
         if (lines[i] === '[CODEPTR]') {
             applyCodePtr();
+        } else if (lines[i].startsWith('Misc')) {
+            applyMiscBlock();
         } else if (/text \d+ \d+/i.test(lines[i])) {
             applyTextLine();
         } else if (lines[i] === '[STRINGS]') {
@@ -82,6 +103,40 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
     }
     if (dehackedWarnings.length) {
         console.warn('[DEHACKED]:', dehackedWarnings);
+    }
+
+    function applyMiscBlock() {
+        i += 1;
+        while (continueBlock()) {
+            const [field, value] = fieldValueTokens();
+            if (field === 'initial health') gameDef.misc.initialHealth = value;
+            if (field === 'initial bullets') gameDef.ammo.bullets.initial = value;
+            if (field === 'max health') gameDef.misc.maxHealth = value;
+            if (field === 'max armor') gameDef.misc.maxArmor = value;
+            if (field === 'green armor class') gameDef.misc.greenArmorClass = armorClass(value);
+            if (field === 'blue armor class') gameDef.misc.blueArmorClass = armorClass(value);
+            if (field === 'max soulsphere') gameDef.misc.maxSoulsphere = value;
+            if (field === 'soulsphere health') gameDef.misc.soulsphereHealth = value;
+            if (field === 'megasphere health') gameDef.misc.megasphereHealth = value;
+            if (field === 'god mode health') gameDef.misc.invlunHealth = value;
+            if (field === 'idfa armor') gameDef.misc.idfaArmor = value;
+            if (field === 'idfa armor class') gameDef.misc.idfaArmorClass = armorClass(value);
+            if (field === 'idkfa armor') gameDef.misc.idkfaArmor = value;
+            if (field === 'idkfa armor class') gameDef.misc.idkfaArmorClass = armorClass(value);
+            if (field === 'monsters infight') gameDef.misc.monstersInfight = value === 202 ? false : gameDef.misc.monstersInfight;
+            if (field === 'bfg cells/shot') {
+                const def = gameDef.weapons.find(w => w.name === 'bfg');
+                const weapon = def.fn();
+                const params: RemoveFirst<ConstructorParameters<typeof PlayerWeapon>> = [weapon.ammoType, weapon.ammoPerShot, weapon.upState, weapon.downState, weapon.readyState, weapon.attackState, weapon.flashState];
+                params[1] = value;
+                def.fn = () => new PlayerWeapon(weapon.name, ...params)
+            }
+            i += 1;
+        }
+
+        function armorClass(value: number) {
+            return Math.min(2, Math.max(1, value)) as ArmorClass;
+        }
     }
 
     function applyTextLine() {

@@ -4,17 +4,25 @@ import { ticksPerSecond } from '../math';
 import type { AmmoType, PlayerInventory, PlayerMapObject } from "../map-object";
 import { giveAmmo } from './ammunitions';
 import { itemPickedUp, noPickUp } from './pickup';
-import type { MessageId } from '../wad/game-definitions';
+import type { GameDefinition, MessageId } from '../wad/game-definitions';
 
 
-function giveArmor(amount: number, type: 1 | 2) {
-    return (player: PlayerMapObject) => {
+const giveArmor =
+    (type: 1 | 2) =>
+    (player: PlayerMapObject) => {
+        // is this right? it would be good to find a mod that plays with maxArmor and green/blue armor class
+        const amount = type === 2
+            ? player.map.game.wad.gameDefinitions.misc.maxArmor
+            : player.map.game.wad.gameDefinitions.misc.maxArmor * .5;
+        const armorClass = type === 2
+            ? player.map.game.wad.gameDefinitions.misc.blueArmorClass
+            : player.map.game.wad.gameDefinitions.misc.greenArmorClass;
         let pickedUp = false;
         player.inventory.update(inv => {
-            let units = amount * type;
+            let units = amount * armorClass;
             if (inv.armor < units) {
                 pickedUp = true;
-                inv.armorType = type;
+                inv.armorType = armorClass;
                 inv.armor = amount;
             }
             return inv;
@@ -23,45 +31,48 @@ function giveArmor(amount: number, type: 1 | 2) {
             ? itemPickedUp(SoundIndex.sfx_itemup, type === 2 ? 'GOTMEGA' : 'GOTARMOR')
             : noPickUp();
     };
-}
 
-function healthPack(amount: number, message: MessageId, lowHealthMessage?: MessageId) {
-    return (player: PlayerMapObject) => {
+const healthPack =
+    (amount: number, message: MessageId, lowHealthMessage?: MessageId) =>
+    (player: PlayerMapObject) => {
         let pickedUp = false;
-        const msg = player.health < 25 ? (lowHealthMessage ?? message) : message;
-        if (player.health < 100) {
-            player.health = Math.min(100, player.health + amount);
+        const defaultHealth = player.map.game.wad.gameDefinitions.misc.initialHealth
+        const msg = player.health < (defaultHealth * .25) ? (lowHealthMessage ?? message) : message;
+        if (player.health < defaultHealth) {
+            player.health = Math.min(defaultHealth, player.health + amount);
             pickedUp = true;
         }
         return pickedUp
             ? itemPickedUp(SoundIndex.sfx_itemup, msg)
             : noPickUp();
-    }
-}
+    };
 
-function healthBonus(amount: number, sound: SoundIndex, message: MessageId) {
-    return (player: PlayerMapObject) => {
-        player.health = Math.min(200, player.health + amount);
+const healthBonus =
+    (amount: number, sound: SoundIndex, message: MessageId) =>
+    (player: PlayerMapObject) => {
+        let change = amount === 100 ? player.map.game.wad.gameDefinitions.misc.soulsphereHealth : amount;
+        // is this right? I'm not sure
+        let maxHealth = amount === 100 ? player.map.game.wad.gameDefinitions.misc.maxSoulsphere : player.map.game.wad.gameDefinitions.misc.maxHealth;
+        player.health = Math.min(maxHealth, player.health + change);
         return itemPickedUp(sound, message);
-    }
-}
+    };
 
-function updateInventory(message: MessageId, fn: (inv: PlayerInventory) => void, sound = SoundIndex.sfx_getpow) {
-    return (player: PlayerMapObject) => {
+const updateInventory =
+    (message: MessageId, fn: (inv: PlayerInventory, defs: GameDefinition) => void, sound = SoundIndex.sfx_getpow) =>
+    (player: PlayerMapObject) => {
         player.inventory.update(inv => {
-            fn(inv);
+            fn(inv, player.map.game.wad.gameDefinitions);
             return inv;
         });
         return itemPickedUp(sound, message);
-    }
-}
+    };
 
 const giveRadSuit = updateInventory('GOTSUIT', inv => inv.items.radiationSuitTicks = 60 * ticksPerSecond);
 const giveInvlun = updateInventory('GOTINVUL', inv => inv.items.invincibilityTicks = 30 * ticksPerSecond);
 const giveInvis = updateInventory('GOTINVIS', inv => inv.items.invisibilityTicks = 120 * ticksPerSecond);
 const giveLightGoggles = updateInventory('GOTVISOR', inv => inv.items.nightVisionTicks = 60 * ticksPerSecond);
 const giveBerserk = (player: PlayerMapObject) => {
-    player.health = Math.max(player.health, 100);
+    player.health = Math.max(player.health, player.map.game.wad.gameDefinitions.misc.initialHealth);
     player.inventory.update(inv => {
         inv.items.berserkTicks = 20 * ticksPerSecond;
         inv.items.berserk = true;
@@ -73,10 +84,11 @@ const giveBerserk = (player: PlayerMapObject) => {
 };
 
 const giveMap = updateInventory('GOTMAP', inv => inv.items.computerMap = true);
-const armorBonus = updateInventory('GOTARMBONUS', inv => inv.armor = Math.min(200, inv.armor + 1), SoundIndex.sfx_itemup);
+const armorBonus = updateInventory('GOTARMBONUS', (inv, def) => inv.armor = Math.min(def.misc.maxArmor, inv.armor + 1), SoundIndex.sfx_itemup);
 const giveMega = (player: PlayerMapObject) => {
-    player.health = 200;
-    giveArmor(200, 2)(player);
+    const defs = player.map.game.wad.gameDefinitions;
+    player.health = defs.misc.megasphereHealth;
+    giveArmor(2)(player);
     return itemPickedUp(SoundIndex.sfx_getpow, 'GOTMSPHERE');
 };
 const giveBackpack = (player: PlayerMapObject) => {
@@ -109,7 +121,7 @@ export const powerups: ThingType[] = [
     { type: 8, class: 'P', description: 'Backpack', onPickup: giveBackpack },
     { type: 2011, class: 'P', description: 'Stimpack', onPickup: healthPack(10, 'GOTSTIM') },
     { type: 2012, class: 'P', description: 'Medikit', onPickup: healthPack(25, 'GOTMEDIKIT', 'GOTMEDINEED') },
-    { type: 2018, class: 'P', description: 'Armor', onPickup: giveArmor(100, 1) },
-    { type: 2019, class: 'P', description: 'Megaarmor', onPickup: giveArmor(200, 2) },
+    { type: 2018, class: 'P', description: 'Armor', onPickup: giveArmor(1) },
+    { type: 2019, class: 'P', description: 'Megaarmor', onPickup: giveArmor(2) },
     { type: 2025, class: 'P', description: 'Radiation shielding suit', onPickup: giveRadSuit },
 ];
