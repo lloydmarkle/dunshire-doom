@@ -25,7 +25,7 @@
     export type AutomapColourScheme = { [key in keyof typeof colourSchemes]: Color };
 
     // store all these values the module so they persist for the duration of the session.
-    let alphaIndex = 1;
+    let alphaIndex = $state(1);
     let followMode = $state(true);
     let rotateMode = $state(true);
     let showGrid = $state(false);
@@ -104,6 +104,7 @@
             gl_FragColor = mix(texture2D(tDiffuse, vUv), texture2D(tBlend, vUv), tLevel);
         }`,
     });
+    const overlayColour = $derived(alphaLevels[alphaIndex] === 1 ? colourScheme.background : new Color('black'));
 
     // reveal map as it becomes visible
     class ClipPerformanceMonitor {
@@ -276,7 +277,7 @@
 
 <svelte:window onkeydown={keydown} onkeyup={keyup} />
 
-<T.Scene attach={false} bind:ref={scene} background={colourScheme.background}>
+<T.Scene attach={false} bind:ref={scene} background={overlayColour}>
     <T.OrthographicCamera bind:ref={cam}
         rotation.x={0}
         rotation.y={0}
