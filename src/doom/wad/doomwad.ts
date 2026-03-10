@@ -1,4 +1,4 @@
-import { type Picture, type Palette, PatchPicture, LumpPicture, FlatPicture } from './picture.ts';
+import { type Picture, type Palette, PatchPicture, LumpPicture, FixedSizePicture } from './picture.ts';
 import { Color } from 'three';
 import { dword, int16, lumpString, pnamesLump, textureLump, word, type Lump, type Texture, type WadFile } from './wadfile.ts';
 import { SoundIndex } from '../doom-things-info.ts';
@@ -26,6 +26,7 @@ export class DoomWad {
     private textureData: WallTexture[] = [];
     private flatLumps: Lump[] = [];
     private spriteLumps: Lump[] = [];
+    private colorMapLumps: Lump[] = [];
     readonly mapLumps = new Map<string, Lump[]>();
 
     private switchWalls: string[][];
@@ -73,6 +74,14 @@ export class DoomWad {
             for (let i = sStartIndex; i < sEndIndex; i++) {
                 if (!wad.lumps[i].name.endsWith('_START') && !wad.lumps[i].name.endsWith('_END')) {
                     sprites.set(wad.lumps[i].name, wad.lumps[i]);
+                }
+            }
+
+            const cMapStartIndex = wad.lumps.findIndex(e => e.name === 'C_START');
+            const cMapEndIndex = wad.lumps.findIndex(e => e.name === 'C_END');
+            for (let i = cMapStartIndex; i < cMapEndIndex; i++) {
+                if (!wad.lumps[i].name.endsWith('_START') && !wad.lumps[i].name.endsWith('_END')) {
+                    this.colorMapLumps.push(wad.lumps[i]);
                 }
             }
 
@@ -243,7 +252,7 @@ export class DoomWad {
             const pics = patches.map(({ patchId, originX, originY }) => {
                 const pname = texture.pnames[patchId];
                 const pic = this.graphic(pname) as LumpPicture;
-                if (!pic) {
+                if (!pic || !(pic instanceof LumpPicture)) {
                     console.warn('invalid patch', patchId, pname)
                     return null;
                 }
@@ -314,7 +323,7 @@ export class DoomWad {
         const uname = name.toUpperCase();
         const lump = this.flatLumps.find(lump => lump.name === uname);
         if (lump) {
-            return new FlatPicture(lump.data, this.palettes[0]);
+            return new FixedSizePicture(lump.data, this.palettes[0], 64, 64);
         }
         console.warn('missing flat:' + uname)
         return null;
@@ -326,6 +335,9 @@ export class DoomWad {
         const lump = this.lumpByName(uname);
         if (!lump) {
             return null;
+        }
+        if (this.colorMapLumps.includes(lump)) {
+            return new FixedSizePicture(lump.data, this.palettes[0], 64, 34);
         }
         return new LumpPicture(lump.data, this.palettes[0]);
     }

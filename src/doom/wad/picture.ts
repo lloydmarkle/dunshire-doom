@@ -20,13 +20,14 @@ export interface Picture {
     toAtlasBuffer(buffer: TypedArray, width: number, x: number, y: number): void;
 }
 
-export class FlatPicture implements Picture {
+export class FixedSizePicture implements Picture {
     readonly xOffset = 0;
     readonly yOffset = 0;
-    readonly width = 64;
-    readonly height = 64;
 
-    constructor(private lump: Uint8Array, readonly palette: Palette) {}
+    constructor(
+        private lump: Uint8Array, readonly palette: Palette,
+        readonly width: number, readonly height: number,
+    ) {}
 
     toBuffer(buffer: TypedArray) {
         const size = this.width * this.height;
