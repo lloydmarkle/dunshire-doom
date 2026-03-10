@@ -37,17 +37,16 @@ export interface ThingSpec extends ThingType {
     moType: MapObjectIndex;
 }
 
-// TODO: Maybe this should be part of loadGameDefinitions?
-const specCache: { [key in MapObjectIndex]?: ThingSpec } = {};
 const things = [monsters, weaponItems, ammunitions, items, powerups, keys, obstacles, decorations, other].flat();
+// TODO: Maybe this should be part of loadGameDefinitions?
 export function thingSpec(wad: DoomWad, moType: MapObjectIndex): ThingSpec {
-    let spec = specCache[moType];
+    let spec = wad.gameDefinitions.specCache[moType];
     if (!spec) {
         const mo = wad.gameDefinitions.info[moType];
         // TODO: changes needed to support coop
         const t = moType === MapObjectIndex.MT_PLAYER ? other[0]
             : things.find(e => e.type === mo.doomednum);
-        specCache[moType] = spec = { ...t, moType, mo };
+        wad.gameDefinitions.specCache[moType] = spec = { ...t, moType, mo };
     }
     return spec;
 }

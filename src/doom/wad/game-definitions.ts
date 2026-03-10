@@ -1,4 +1,5 @@
-import { ActionIndex, createMapObjectInfo, createState, mapObjectInfo as defaultMapObjectInfo, states as defaultStates, MFFlags, SpriteNames } from "../doom-things-info";
+import { ActionIndex, createMapObjectInfo, createState, mapObjectInfo as defaultMapObjectInfo, states as defaultStates, MapObjectIndex, MFFlags, SpriteNames } from "../doom-things-info";
+import type { ThingSpec } from "../things";
 import { allWeapons as defaultWeapons, MBFWeaponFlags, PlayerWeapon } from "../things/weapon-defs";
 import type { DoomWad } from "./doomwad";
 import { strings as dataStrings } from "./strings-data";
@@ -20,9 +21,10 @@ export function loadGameDefinitions(wad: DoomWad) {
     let weapons = defaultWeapons.map(e => ({ ...e }));
     let ammo = { ...defaultAmmoTypes };
     let text = { ...englishStrings, ...dataStrings };
+    let specCache: { [key in MapObjectIndex]?: ThingSpec } = {};
     Object.keys(ammo).forEach(k => ammo[k] = { ...ammo[k] });
 
-    const defs = { states, info, weapons, ammo, text };
+    const defs = { states, info, weapons, ammo, text, specCache };
     const dehacked = wad.optionalLump('DEHACKED');
     if (dehacked) {
         applyDehacked(dehacked.data, defs);
