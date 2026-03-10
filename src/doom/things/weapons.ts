@@ -411,6 +411,7 @@ class ShotTracer {
             if (hit.flat === 'ceil') {
                 // invert puff sprite when hitting ceiling
                 mobj.info.flags |= MFFlags.InvertSpriteYOffset;
+                mobj.velocity.z -= mobj.velocity.z;
             }
             return false;
         }
@@ -610,6 +611,7 @@ function useAmmo(player: PlayerMapObject, weapon: PlayerWeapon) {
 export function spawnPuff(parent: MapObject, spot: Vector3) {
     const zNoise = parent.rng.real2() * puffNoiseVariation;
     const mobj = parent.map.spawn(MapObjectIndex.MT_PUFF, spot.x, spot.y, spot.z + zNoise);
+    mobj.velocity.z = 1;
     mobj.setState(mobj.info.spawnstate, -parent.rng.int(0, 2));
     return mobj;
 }
