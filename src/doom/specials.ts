@@ -418,8 +418,8 @@ export function triggerSpecial(mobj: MapObject, linedef: LineDef, trigger: Trigg
                 highestNeighbourFloor,
                 floorHeight,
                 shortestLowerTexture(direction),
-                offset(ceilingHeight, 24),
-                offset(ceilingHeight, 32),
+                offset(ceilingHeight, direction * 24),
+                offset(ceilingHeight, direction * 32),
             ][(linedef.special & 0x0380) >> 7],
             changeEffects(model)[change],
             !Boolean((linedef.special & 0x1000) >> 12));
@@ -442,8 +442,8 @@ export function triggerSpecial(mobj: MapObject, linedef: LineDef, trigger: Trigg
                 lowestNeighbourCeiling,
                 ceilingHeight,
                 shortestLowerTexture(direction),
-                offset(floorHeight, 24),
-                offset(floorHeight, 32),
+                offset(floorHeight, direction * 24),
+                offset(floorHeight, direction * 32),
             ][(linedef.special & 0x0380) >> 7],
             !Boolean((linedef.special & 0x1000) >> 12));
         action = flatMoverAction(def);
@@ -886,6 +886,7 @@ const flatMoverDefinition = (trigger: string, direction: number, speed: number, 
     monsterTrigger: trigger.includes('m'),
     repeatable: (trigger[1] === 'R'),
     makeState: (map: MapRuntime, sector: Sector, linedef?: LineDef): BaseMoverState => {
+        console.log('target',targetFn,map,sector,linedef)
         const target = targetFn(map, sector, linedef);
         const checkCrush = direction < 0 && prop === 'zCeil' || direction > 0 && prop === 'zFloor';
         return { type: 'move-flat', sectorNum: sector.num, elevator: false, checkCrush, speed, direction, target, prop, crush, change: effect?.(map, sector, linedef, target) };
@@ -930,6 +931,7 @@ const flatMoverAction =
         if (state.direction > 0 && state.change) {
             applyChangeEffect(map, sector, state.change);
         }
+        console.log('floor-move',state)
         sector.specialData = state;
         mobj.map.actions.add(state);
     }
