@@ -35,7 +35,7 @@ const bodyMover: Mover = (() => {
     };
 
     let self: MapObject;
-    let start: Vector3;
+    let start = new Vector3();
     let move: Vector3;
     let blocker: TraceHit = 1 as any;
     let blockFlags = 0;
@@ -43,6 +43,7 @@ const bodyMover: Mover = (() => {
         objectHitLimit: 20,
         // these will be filled in before calling .traceMove()
         ...baseMoveTrace,
+        start,
         hitObject: hit => {
             const canPickup = hit.mobj.info.flags & MFFlags.MF_SPECIAL;
             // kind of like PIT_CheckThing
@@ -91,6 +92,8 @@ const bodyMover: Mover = (() => {
                         const endSide = signedLineDistance(hit.line, vec) < 0 ? -1 : 1
                         if (startSide !== endSide) {
                             self.map.triggerSpecial(hit.line, self, 'W', hit.side);
+                            // a teleport could changes mobj position so only continue is position is unchanged
+                            return start.equals(self.position);
                         }
                     }
 
@@ -129,7 +132,7 @@ const bodyMover: Mover = (() => {
         }
 
         self = mobj;
-        traceParams.start = start = self.position;
+        traceParams.start.copy(self.position);
         traceParams.move = move = moveVec;
         traceParams.radius = mobj.info.radius;
         traceParams.height = mobj.info.height;

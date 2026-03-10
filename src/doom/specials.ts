@@ -1172,10 +1172,16 @@ export const teleportReorientMove = (mobj: MapObject, dest: MapObject) => {
     }
 }
 const teleportPreserveMove = (mobj: MapObject, dest: MapObject) => {
+    const vel = mobj.velocity.length();
+    mobj.velocity.set(Math.cos(dest.direction) * vel, Math.sin(dest.direction) * vel, 0);
+    mobj.direction = dest.direction;
     mobj.position.set(dest.position.x, dest.position.y, dest.sector.zFloor);
     mobj.applyPositionChanged();
-    mobj.velocity.set(0, 0, 0);
-    // also freeze player?
+
+    if (mobj.type === MapObjectIndex.MT_PLAYER) {
+        // freeze player after teleporting
+        mobj.reactiontime = 18;
+    }
 }
 
 const teleportSoundAndFog = (mobj: MapObject, dest: MapObject) => {
@@ -1504,8 +1510,10 @@ export function exitLevel(mobj: MapObject, target: 'secret' | 'normal', nextMapO
 }
 
 // Pushers
-// 3/32? Yeah... https://www.doomworld.com/forum/topic/93523-how-to-make-a-zdaemon-friendly-boom-scroller/
-const carryFactor = 3 / 32;
+// 2.36/32? It should be 3/32 (https://www.doomworld.com/forum/topic/93523-how-to-make-a-zdaemon-friendly-boom-scroller/)
+// but empirically, that feels fast and for some maps (SODFINAL MAP12 and AALIENS MAP01) this leaves the player in about
+// the same spot as dsda-doom does.
+const carryFactor = 2.3625 / 32;
 export function pusherAction(map: MapRuntime, linedef: LineDef, scrollSpeed: { dx: number, dy: number }) {
     const sectors = map.sectorsByTag.get(linedef.tag);
     if (!sectors) {
