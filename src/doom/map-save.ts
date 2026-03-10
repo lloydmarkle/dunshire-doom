@@ -157,7 +157,7 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
             // created fresh but players needs some properties to be reset manually
             restoredPlayer = true;
             player.health = mo.health;
-            (mo.info as any) = mo.info;
+            (player.info as any) = mo.info;
             player.reactiontime = mo.reactiontime;
             mo.dispose();
             mo = player;
