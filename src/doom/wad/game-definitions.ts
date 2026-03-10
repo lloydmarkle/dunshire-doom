@@ -44,6 +44,8 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             applyCodePtr();
         } else if (/text \d+ \d+/i.test(lines[i])) {
             applyTextLine();
+        } else if (lines[i] === '[STRINGS]') {
+            applyStringsBlock();
         } else if (lines[i].toLowerCase().startsWith('ammo')) {
             applyAmmoBlock();
         } else if (lines[i].toLowerCase().startsWith('weapon')) {
@@ -110,6 +112,15 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
         }
     }
 
+    function applyStringsBlock() {
+        i += 1;
+        while (continueBlock()) {
+            let [key, text] = lines[i].split('=').map(e => e.trim());
+            gameDef.text[key] = text.replaceAll('\\n', '\n');
+            i += 1;
+        }
+    }
+
     function applyAmmoBlock() {
         const ammoNum = parseInt(lines[i].split(' ')[1]);
         const def = [
@@ -122,7 +133,7 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             warn(`invalid ammo ${ammoNum}`);
             return;
         }
-        while (lines[i] !== '') {
+        while (continueBlock()) {
             const [field, value] = fieldValueTokens();
             if (field === 'max ammo') def.max = value;
             if (field === 'per ammo') def.pickup = value;
@@ -149,7 +160,7 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
         }
         const weapon = def.fn();
         const args: RemoveFirst<ConstructorParameters<typeof PlayerWeapon>> = [weapon.ammoType, weapon.ammoPerShot, weapon.upState, weapon.downState, weapon.readyState, weapon.attackState, weapon.flashState];
-        while (lines[i] !== '') {
+        while (continueBlock()) {
             const [field, value] = fieldValueTokens();
             if (field === 'ammo type') args[0] = (['bullets', 'shells', 'cells', 'rockets', args[0], 'none'][value] ?? args[0]) as typeof weapon.ammoType;
             if (field === 'deselect frame') args[3] = value;
@@ -180,7 +191,7 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
         }
         const def = gameDef.info[thingNum - 1];
         let speed = -1;
-        while (lines[i] !== '') {
+        while (continueBlock()) {
             const [field, value] = fieldValueTokens();
             if (field === 'id #') def.doomednum = value;
             if (field === 'initial frame') def.spawnstate = value;
@@ -228,7 +239,7 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
             gameDef.states.push(createState(SpriteNames[0], 0, -1, 0, gameDef.states.length + 1, 0, 0));
         }
         const def = gameDef.states[stateNum];
-        while (lines[i] !== '') {
+        while (continueBlock()) {
             const [field, value] = fieldValueTokens();
             if (field === 'duration') def.tics = value;
             if (field === 'sprite number') def.spriteName = SpriteNames[value];
@@ -280,6 +291,10 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
     // common functions
     function warn(msg: string) {
         dehackedWarnings.push(`${msg} at line:${i+1}`)
+    }
+
+    function continueBlock() {
+        return lines[i] !== '' && i < lines.length;
     }
 
     function fieldValueTokens(): [string, number] {

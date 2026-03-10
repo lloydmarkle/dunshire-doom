@@ -789,15 +789,15 @@ const keyMissingMessage = (playerKeys: string, def: ReturnType<typeof doorDefini
     for (const key of def.keys) {
         if (!keys.includes(key)) {
             let message = (
-                    def.keys.length === 3 ? 'PD_3KEY' :
-                    def.keys.length === 6 ? 'PD_6KEY' :
-                    key === 'B' ? 'PD_BLUE' :
+                    def.keys.length === 3 ? 'PD_ALL3' :
+                    def.keys.length === 6 ? 'PD_ALL6' :
+                    key === 'B' ? (def.differentiateSkullKeys ? 'PD_BLUEC' : 'PD_BLUEK') :
                     key === 'b' ? 'PD_BLUES' :
-                    key === 'R' ? 'PD_RED' :
+                    key === 'R' ? (def.differentiateSkullKeys ? 'PD_REDC' : 'PD_REDK') :
                     key === 'r' ? 'PD_REDS' :
-                    key === 'Y' ? 'PD_YELLOW' :
+                    key === 'Y' ? (def.differentiateSkullKeys ? 'PD_YELLOWC' : 'PD_YELLOWK'):
                     key === 'y' ? 'PD_YELLOWS' :
-                    'PD_ANYKEY');
+                    'PD_ANY');
             return (def.trigger === 'S' || def.trigger === 'P'
                 ? message : message + 'O') as MessageId;
         }

@@ -63,6 +63,11 @@ describe('wad', () => {
             expect(pd2Wad.gameDefinitions.info[42].mass).to.eq(1_000_000);
         });
 
+        it('dehacked [strings] block replaces strings', () => {
+            expect(pd2Wad.gameDefinitions.text.HUSTR_1).to.equal('MAP01: Drunken Sailerz Early in the Morning');
+            expect(pd2Wad.gameDefinitions.text.C2TEXT).to.satisfy(e => typeof e === 'string' && e.startsWith('Blimey!\nIt seems'));
+        })
+
         it('dehacked creates new things in mobj info', () => {
             expect(pd2Wad.gameDefinitions.info[139].radius).to.eq(20);
             expect(pd2Wad.gameDefinitions.info[139].height).to.eq(60);
