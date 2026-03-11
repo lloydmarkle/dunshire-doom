@@ -1082,8 +1082,8 @@ function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines
 
             if (!blocking && newCeilingFloorGapOk && transitionGapOk && stepUpOK && stepDownOK) {
                 if (specialLines && hit.line.special) {
-                    const startSide = signedLineDistance(hit.line, mobj.position) < 0 ? -1 : 1;
-                    const endSide = signedLineDistance(hit.line, _centreMoveEnd) < 0 ? -1 : 1;
+                    const startSide = Math.sign(signedLineDistance(hit.line, mobj.position));
+                    const endSide = Math.sign(signedLineDistance(hit.line, _centreMoveEnd));
                     if (startSide !== endSide) {
                         specialLines.push(hit);
                     }

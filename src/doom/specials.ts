@@ -4,7 +4,7 @@ import { MFFlags, MapObjectIndex, SoundIndex, StateIndex } from "./doom-things-i
 import type { MapRuntime } from "./map-runtime";
 import { zeroVec, type LineDef, type Sector, type TraceParams, baseMoveTrace } from "./map-data";
 import { Matrix4, Vector3 } from "three";
-import type { MessageId } from "../doom";
+import { HALF_PI, type MessageId } from "../doom";
 
 // why functions? To get around lexical scoping rules. I could also use function instead of arrows
 // or maybe remove the whole "definition" idea.
@@ -845,9 +845,6 @@ const createDoorAction =
         return;
     }
 
-    // TODO: I really don't love the "DoorFunction" as a string. It might be fun to try to break it down into smaller functions to control start/stop actions
-    // TODO: interpolate (actually, this needs to be solved in a general way for all moving things)
-
     let triggered = false;
     const sectors = def.trigger === 'P' ? [linedef.left.sector] : (mobj.map.sectorsByTag.get(linedef.tag) ?? [])
     for (const sector of sectors) {
@@ -886,7 +883,6 @@ const flatMoverDefinition = (trigger: string, direction: number, speed: number, 
     monsterTrigger: trigger.includes('m'),
     repeatable: (trigger[1] === 'R'),
     makeState: (map: MapRuntime, sector: Sector, linedef?: LineDef): BaseMoverState => {
-        console.log('target',targetFn,map,sector,linedef)
         const target = targetFn(map, sector, linedef);
         const checkCrush = direction < 0 && prop === 'zCeil' || direction > 0 && prop === 'zFloor';
         return { type: 'move-flat', sectorNum: sector.num, elevator: false, checkCrush, speed, direction, target, prop, crush, change: effect?.(map, sector, linedef, target) };
@@ -931,7 +927,6 @@ const flatMoverAction =
         if (state.direction > 0 && state.change) {
             applyChangeEffect(map, sector, state.change);
         }
-        console.log('floor-move',state)
         sector.specialData = state;
         mobj.map.actions.add(state);
     }
@@ -1161,7 +1156,7 @@ const createTeleportDefinition = (trigger: string, translateFn: typeof teleportR
     monsterTrigger: true,
 });
 
-export const teleportReorientMove = (mobj: MapObject, dest: MapObject) => {
+export const teleportReorientMove = (mobj: MapObject, dest: MapObject, ld?: LineDef) => {
     mobj.velocity.set(0, 0, 0);
     mobj.direction = dest.direction;
     mobj.position.set(dest.position.x, dest.position.y, dest.sector.zFloor);
@@ -1173,10 +1168,8 @@ export const teleportReorientMove = (mobj: MapObject, dest: MapObject) => {
         mobj.reactiontime = 18;
     }
 }
-const teleportPreserveMove = (mobj: MapObject, dest: MapObject) => {
-    const vel = mobj.velocity.length();
-    mobj.velocity.set(Math.cos(dest.direction) * vel, Math.sin(dest.direction) * vel, 0);
-    mobj.direction = dest.direction;
+const teleportPreserveMove = (mobj: MapObject, dest: MapObject, ld?: LineDef) => {
+    teleportPreserveMovement(mobj, ld, Math.cos(dest.direction), Math.sin(dest.direction), HALF_PI)
     mobj.position.set(dest.position.x, dest.position.y, dest.sector.zFloor);
     mobj.applyPositionChanged();
 
@@ -1205,39 +1198,42 @@ const teleportThingInSectorTarget = (mobj: MapObject, linedef: LineDef, applyFn:
     }
 }
 
-const lineWithTag = (() => {
+const teleportPreserveMovement = (() => {
     const v1 = new Vector3();
     const v2 = new Vector3();
     const mat = new Matrix4();
-    return (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject) => boolean, angleOffset = Math.PI) => {
-        const lines = mobj.map.linedefsByTag.get(linedef.tag);
-        for (const ld of lines) {
-            if (ld === linedef) {
-                continue;
-            }
-
-            // rotate player and velocity based on angle between teleport lines
-            v1.set(linedef.dx, linedef.dy, 0);
-            v2.set(ld.dx, ld.dy, 0);
-            const angleDelta = v1.angleTo(v2) + angleOffset;
-            mobj.direction += angleDelta;
-            mobj.velocity.applyMatrix4(mat.makeRotationZ(angleDelta))
-
-            // position player on exit line based on relative position on entry line
-            const frac = 1 - ((linedef.dx < 0.000001 && linedef.dx > -0.000001)
-                ? (mobj.position.y - linedef.y) / linedef.dy
-                : (mobj.position.x - linedef.x) / linedef.dx);
-            mobj.position.set(
-                ld.x + ld.dx * frac,
-                ld.y + ld.dy * frac,
-                (ld.left?.sector?.zFloor ?? ld.right.sector.zFloor) + (mobj.position.z - linedef.right.sector.zFloor),
-            );
-            mobj.applyPositionChanged();
-            return true;
-        }
-        return false;
+    return (mobj: MapObject, linedef: LineDef, dx: number, dy: number, angleOffset = Math.PI) => {
+        // rotate player and velocity based on angle between teleport lines
+        v1.set(linedef.dx, linedef.dy, 0);
+        v2.set(dx, dy, 0);
+        const angleDelta = v1.angleTo(v2) + angleOffset;
+        mobj.direction += angleDelta;
+        mobj.velocity.applyMatrix4(mat.makeRotationZ(angleDelta))
     }
 })();
+
+const lineWithTag = (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject) => boolean, angleOffset = Math.PI) => {
+    const lines = mobj.map.linedefsByTag.get(linedef.tag);
+    for (const ld of lines) {
+        if (ld === linedef) {
+            continue;
+        }
+        // rotate player and velocity based on angle between teleport lines
+        teleportPreserveMovement(mobj, linedef, ld.dx, ld.dy, angleOffset);
+        // position player on exit line based on relative position on entry line
+        const frac = 1 - ((linedef.dx < 0.000001 && linedef.dx > -0.000001)
+            ? (mobj.position.y - linedef.y) / linedef.dy
+            : (mobj.position.x - linedef.x) / linedef.dx);
+        mobj.position.set(
+            ld.x + ld.dx * frac,
+            ld.y + ld.dy * frac,
+            (ld.left?.sector?.zFloor ?? ld.right.sector.zFloor) + (mobj.position.z - linedef.right.sector.zFloor),
+        );
+        mobj.applyPositionChanged();
+        return true;
+    }
+    return false;
+}
 const lineWithTagReversed = (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject) => boolean) =>
     lineWithTag(mobj, linedef, applyFn, 0);
 
@@ -1314,7 +1310,7 @@ const applyTeleportAction =
         // teleport success so apply fog in old and new locations
         def.specialEffects(mobj, tp);
         // move mobj
-        def.translateFn(mobj, tp);
+        def.translateFn(mobj, tp, linedef);
         telefragTargets(mobj);
 
         triggered = true;
@@ -1512,10 +1508,10 @@ export function exitLevel(mobj: MapObject, target: 'secret' | 'normal', nextMapO
 }
 
 // Pushers
-// 2.36/32? It should be 3/32 (https://www.doomworld.com/forum/topic/93523-how-to-make-a-zdaemon-friendly-boom-scroller/)
+// 2.37/32? It should be 3/32 (https://www.doomworld.com/forum/topic/93523-how-to-make-a-zdaemon-friendly-boom-scroller/)
 // but empirically, that feels fast and for some maps (SODFINAL MAP12 and AALIENS MAP01) this leaves the player in about
 // the same spot as dsda-doom does.
-const carryFactor = 2.3625 / 32;
+const carryFactor = 2.37 / 32;
 export function pusherAction(map: MapRuntime, linedef: LineDef, scrollSpeed: { dx: number, dy: number }) {
     const sectors = map.sectorsByTag.get(linedef.tag);
     if (!sectors) {

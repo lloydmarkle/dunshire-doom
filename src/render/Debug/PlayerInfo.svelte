@@ -1,23 +1,23 @@
 <script lang="ts">
     import { Vector3 } from "three";
     import type { PlayerInventory, PlayerMapObject } from "../../doom";
-    import { ToDegrees, tickTime, ticksPerSecond } from "../../doom";
+    import { HALF_PI, ToDegrees, normalizeAngle, tickTime, ticksPerSecond } from "../../doom";
     import { fly } from "svelte/transition";
     import { useAppContext } from "../DoomContext";
     import { onDestroy } from "svelte";
     import { monitorMapObject } from "../Map/SvelteBridge";
 
+    const toDoomAngle = ToDegrees / 360 * 256;
     export let player: PlayerMapObject;
     export let interactive = true;
     const { settings, editor } = useAppContext();
-    const timescale = settings.timescale;
     let { position, direction, sector, inventory, viewHeight } = player;
     const tickN = player.map.game.time.tickN;
 
     let sectors = [];
     onDestroy(monitorMapObject(player.map, player, mo => {
         position = player.position;
-        direction = player.direction;
+        direction = normalizeAngle(player.direction - Math.PI);
         sector = player.sector;
         sectors.length = 0;
         player.sectorMap.forEach((n, sec) => sectors.push(sec));
@@ -57,7 +57,7 @@
     >
         <div>pos: {vec(position)}</div>
         <div>vel: {vec(velocity)} {(velocity.length() * tickTime).toFixed(2)}</div>
-        <div>dir: [{(direction * ToDegrees).toFixed(3)}]</div>
+        <div>dir: [{(direction * toDoomAngle).toFixed(3)}, {(direction * ToDegrees).toFixed(3)}]</div>
         <div class:hidden={!debugBuild}>sect: {sector.num}, [floor, ceil]=[{sector.zFloor}, {sector.zCeil}]</div>
         <div class:hidden={!debugBuild}>Sectors: [{sectors.map(e => e.num)}]</div>
         <div class:hidden={!debugBuild}>viewHeight: {$viewHeight.toFixed(2)}</div>

@@ -59,9 +59,8 @@ export const mobjStateMachine = stateMachine<MapObject>(
             stateChangeAction(state.action, mo);
             stateIndex = state.nextState;
         } while (!mo.stateTics)
-
         if (ticOffset) {
-            mo.stateTics = Math.max(0, mo.stateTics + ticOffset);
+            mo.stateTics = Math.max(1, mo.stateTics + ticOffset);
         }
         // NB: because the call to stateChangeAction() can change state, we need to make sure apply the correct state here
         mo.map.events.emit('mobj-updated-sprite', mo, stateSprite(mo.states[mo.stateIndex], mo.stateTics));

@@ -469,6 +469,7 @@ function buildBlockmap(subsectors: SubSector[], vertexes: Vertex[]) {
     }
 
     const traceMove = (() => {
+        const longMove = new Vector3();
         const mTrace = new AmanatidesWooTrace(dimensions.originX, dimensions.originY, blockSize, dimensions.numRows, dimensions.numCols);
         const ccwTrace = new AmanatidesWooTrace(dimensions.originX, dimensions.originY, blockSize, dimensions.numRows, dimensions.numCols);
         const cwTrace = new AmanatidesWooTrace(dimensions.originX, dimensions.originY, blockSize, dimensions.numRows, dimensions.numCols);
@@ -497,13 +498,20 @@ function buildBlockmap(subsectors: SubSector[], vertexes: Vertex[]) {
                 scanBlock(params, block, hits);
             }
 
-            // if sx or sy is 0 (vertical/horizontal line) we still need to find leading corners so choose a value
-            const dx = params.move.x ? Math.sign(params.move.x) : 1;
-            const dy = params.move.y ? Math.sign(params.move.y) : 1;
+            // if move.x or move.y is 0 (vertical/horizontal line) we still need to find leading corners so use -1
+            // (to start at a trailing edge) and make the move longer
+            const dx = (Math.sign(params.move.x) || -1) * params.radius;
+            const dy = (Math.sign(params.move.y) || -1) * params.radius;
+            longMove.copy(params.move)
+            if (params.move.x === 0) {
+                longMove.x -= dx;
+            } else if (params.move.y === 0) {
+                longMove.y -= dy;
+            }
             // choose the three leading corners of the AABB based on vel and radius and trace those simultaneously.
-            let ccw = ccwTrace.init(params.start.x + params.radius * dx, params.start.y - params.radius * dy, params.move);
-            let mid = mTrace.init(params.start.x + params.radius * dx, params.start.y + params.radius * dy, params.move);
-            let cw = cwTrace.init(params.start.x - params.radius * dx, params.start.y + params.radius * dy, params.move);
+            let ccw = ccwTrace.init(params.start.x + dx, params.start.y - dy, params.move);
+            let mid = mTrace.init(params.start.x + dx, params.start.y + dy, longMove);
+            let cw = cwTrace.init(params.start.x - dx, params.start.y + dy, params.move);
 
             while (mid) {
                 // Note we hit all blocks before notifying because we may miss hits if we early exit

@@ -88,8 +88,8 @@ const bodyMover: Mover = (() => {
 
                 if (newCeilingFloorGapOk && transitionGapOk && floorChangeOk && dropOffOk) {
                     if (hit.line.special && (self.type === MapObjectIndex.MT_PLAYER || self.isMonster)) {
-                        const startSide = signedLineDistance(hit.line, start) < 0 ? -1 : 1;
-                        const endSide = signedLineDistance(hit.line, vec) < 0 ? -1 : 1
+                        const startSide = Math.sign(signedLineDistance(hit.line, start));
+                        const endSide = Math.sign(signedLineDistance(hit.line, vec));
                         if (startSide !== endSide) {
                             self.map.triggerSpecial(hit.line, self, 'W', hit.side);
                             // a teleport could changes mobj position so only continue is position is unchanged
@@ -157,7 +157,6 @@ const bodyMover: Mover = (() => {
                 }
             }
         }
-
         mobj.position.add(move);
         mobj.positionChanged();
     };
@@ -254,7 +253,7 @@ export const missileMover: Mover = (() => {
 })();
 
 const updateBlockMapPosition = (() => {
-    let scanN = 0;
+    let scanN = 1;
 
     const touchSectors = (mo: MapObject, radius: number, block: Block) => {
         for (let i = 0, n = block.segs.length; i < n; i++) {
@@ -752,7 +751,9 @@ export class PlayerMapObject extends MapObject {
         (this as any).sectorChanged = (sec: Sector) => {
             const zf = this._zFloor;
             base(sec);
-            this.deltaSectorZFloor += this._zFloor - zf;
+            if (!(this.info.flags & MFFlags.MF_NOGRAVITY)) {
+                this.deltaSectorZFloor += this._zFloor - zf;
+            }
         }
 
         this.renderShadow.subscribe(shadow => {

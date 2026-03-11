@@ -12,8 +12,9 @@
 
     const moving = new Set<MapObject>();
     $effect(map.events.auto('mobj-updated-position', mo => moving.add(mo)));
+    $effect(map.events.auto('mobj-added', mo => moving.add(mo)));
     $effect(map.events.auto('mobj-removed', mo => moving.delete(mo)));
-    const isProjectile = (mo: MapObject) => (mo.info.flags & MFFlags.MF_MISSILE || mo.info.flags & (MFFlags.MF_NOBLOCKMAP | MFFlags.MF_NOGRAVITY));
+    const isProjectile = (mo: MapObject) => (mo.info.flags & MFFlags.MF_MISSILE) || (mo.info.flags & (MFFlags.MF_NOBLOCKMAP | MFFlags.MF_NOGRAVITY));
 
     let tickStart = 0;
     let tickTime = 0;
@@ -30,8 +31,14 @@
         let max = 0;
         const panel = new Stats.Panel(name, foreground, background);
         stats.addPanel(panel);
+        let lastTime = Date.now();
 
         const updateInfo = () => {
+            const now = Date.now()
+            if (now - lastTime < 1000) {
+                return;
+            }
+            lastTime = now;
             const value = fetch();
             max = Math.max(max, value);
             panel.update(value, max);
@@ -41,7 +48,7 @@
 
     const panels = [
         infoPanel(() => moving.values().reduce((count, mo) => count + (!mo.isDead && mo.isMonster ? 1 : 0), 0), 'monsters', 'plum', 'black'),
-        infoPanel(() => moving.values().reduce((count, mo) => count + isProjectile(mo) ? 1 : 0, 0), 'projectiles', 'cornsilk', 'black'),
+        infoPanel(() => moving.values().reduce((count, mo) => count + (isProjectile(mo) ? 1 : 0), 0), 'projectiles', 'cornsilk', 'black'),
         infoPanel(() => tickTime, 'tic (ms)', 'deeppink', 'black'),
         infoPanel(() => renderer.info.render.triangles, 'tri', 'darkgrey', 'black'),
         infoPanel(() => renderer.info.render.calls, 'draw', 'darkgrey', 'black'),
