@@ -1,10 +1,9 @@
 <script lang="ts">
-    import { onDestroy, onMount } from 'svelte';
     import { useTask, useThrelte } from '@threlte/core';
     import Stats from 'three/examples/jsm/libs/stats.module';
     import { useAppContext } from '../DoomContext';
     import { useDoomMap } from '../Map/Context.svelte';
-    import type { MapObject } from '../../doom';
+    import { MFFlags, type MapObject } from '../../doom';
 
     const { renderer, renderStage, canvas } = useThrelte();
     const { map } = useDoomMap();
@@ -12,11 +11,20 @@
     renderer.info.autoReset = false;
 
     const moving = new Set<MapObject>();
-    onMount(map.events.auto('mobj-updated-position', mo => moving.add(mo)));
+    $effect(map.events.auto('mobj-updated-position', mo => moving.add(mo)));
+    $effect(map.events.auto('mobj-removed', mo => moving.delete(mo)));
+    const isProjectile = (mo: MapObject) => (mo.info.flags & MFFlags.MF_MISSILE || mo.info.flags & (MFFlags.MF_NOBLOCKMAP | MFFlags.MF_NOGRAVITY));
+
+    let tickStart = 0;
+    let tickTime = 0;
+    $effect(map.events.auto('tick-start', () => tickStart = performance.now()));
+    $effect(map.events.auto('tick-end', () => tickTime = performance.now() - tickStart));
 
     const stats = new Stats();
-    onMount(() => canvas.parentElement.appendChild(stats.dom));
-    onDestroy(() => canvas.parentElement.removeChild(stats.dom));
+    $effect(() => {
+        canvas.parentElement.appendChild(stats.dom);
+        return () => canvas.parentElement.removeChild(stats.dom)
+    });
 
     const infoPanel = (fetch: () => number, name: string, foreground: string, background: string) => {
         let max = 0;
@@ -32,12 +40,16 @@
     }
 
     const panels = [
-        infoPanel(() => moving.values().reduce((count, mo) => count + (!mo.isDead && mo.isMonster ? 1 : 0), 0), 'monsters', 'plum', 'navy'),
+        infoPanel(() => moving.values().reduce((count, mo) => count + (!mo.isDead && mo.isMonster ? 1 : 0), 0), 'monsters', 'plum', 'black'),
+        infoPanel(() => moving.values().reduce((count, mo) => count + isProjectile(mo) ? 1 : 0, 0), 'projectiles', 'cornsilk', 'black'),
+        infoPanel(() => tickTime, 'tic (ms)', 'deeppink', 'black'),
         infoPanel(() => renderer.info.render.triangles, 'tri', 'darkgrey', 'black'),
         infoPanel(() => renderer.info.render.calls, 'draw', 'darkgrey', 'black'),
     ];
     stats.dom.style.left = null;
     stats.dom.style.right = '0px';
+    stats.dom.style.transformOrigin = 'top right';
+    stats.dom.style.transform = 'scale(1)';
 
     const { start, stop } = useTask(() => {
         stats.end();
