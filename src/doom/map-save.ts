@@ -85,8 +85,11 @@ export const exportMap = (map: MapRuntime) => {
         things: [...mobjs.keys().map(mobjState)],
         sectors: [...map.data.sectors.filter(sectorChanged).map(sectorState)],
         linedefs: [...map.data.linedefs.filter(linedefChanged).map(linedefState)],
-        automap: [...map.automapLines],
         actions: actionState,
+        automap: {
+            ...map.automap,
+            lines: [...map.automap.lines],
+        },
     };
     const player = {
         damageCount: map.player.damageCount.val,
@@ -228,9 +231,17 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
         }
         map.events.emit('wall-texture', dest);
     }
-    for (const n of data.map.automap ?? []) {
-        map.automapLines.add(n);
+
+    // restore automap
+    let automapLines = (('lines' in data.map.automap) ? data.map.automap.lines : data.map.automap) ?? [];
+    for (const n of automapLines) {
+        map.automap.lines.add(n);
         map.events.emit('wall-texture', map.data.linedefs[n]);
+    }
+    if ('lines' in data.map.automap) {
+        map.automap.marks = data.map.automap.marks;
+        map.automap.viewPosition = data.map.automap.viewPosition;
+        map.automap.zoom = data.map.automap.zoom;
     }
 
     // restore sector move actions and light animations (and switch toggles)
@@ -272,7 +283,10 @@ export const captureInitialMapState = (map: MapRuntime) => {
     }));
 
     const restore = () => {
-        map.automapLines.clear();
+        map.automap.lines.clear();
+        map.automap.zoom = 500;
+        map.automap.marks.fill(null);
+
         for (let i = 0; i < sectors.length; i++) {
             const ini = sectors[i];
             const sec = map.data.sectors[i];

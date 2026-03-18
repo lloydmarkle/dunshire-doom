@@ -9,7 +9,7 @@ import { MapObjectIndex, MFFlags, SoundIndex } from "./doom-things-info";
 import { thingSpec, inventoryWeapon } from "./things";
 import type { Sprite } from "./sprite";
 import { EventEmitter } from "./events";
-import type { Lump } from "../doom";
+import type { Lump, Vertex } from "../doom";
 import { GameInput } from "./game-input";
 import { captureInitialMapState, type InitialMapState } from "./map-save";
 
@@ -100,8 +100,12 @@ export class MapRuntime {
     // (animated textures kind of mess this up but it's not a huge deal)
     // We also use this to reset map geometry during game load
     readonly initialMapState: InitialMapState;
-    // tracks which linedefs are visible on the automap
-    readonly automapLines = new Set<number>();
+    readonly automap = {
+        lines: new Set<number>(),
+        zoom: 500,
+        viewPosition: { x: 0, y: 0 },
+        marks: new Array<Vertex>(10).fill(null),
+    };
 
     // some caches to help speed up game computations
     readonly teleportMobjs: MapObject[] = [];
@@ -174,8 +178,6 @@ export class MapRuntime {
         const newMap = new MapRuntime(currentMap.name, currentMap.data, currentMap.game);
         // HACK! There are sector/linedef update events we want to keep
         (newMap as any).events = currentMap.events;
-        // also automap lines because they are captured in the automap geometry
-        (newMap as any).automapLines = currentMap.automapLines;
         return newMap;
     }
 

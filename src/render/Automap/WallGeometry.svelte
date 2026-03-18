@@ -227,7 +227,7 @@
     const vertexColours = $derived(new Float32Array((3 + 3) * mapLinedefs.length));
     const points = $derived(mapLinedefs.map((ld, index) => {
         const updater = () => {
-            const visibility = (ld.flags & automapShow) || map.automapLines.has(ld.num) ? 2 : visLevel;
+            const visibility = (ld.flags & automapShow) || map.automap.lines.has(ld.num) ? 2 : visLevel;
             const colour = colourLine(visibility, ld);
 
             vertexColours[index * 6 + 0] = vertexColours[index * 6 + 3] = colour.r;

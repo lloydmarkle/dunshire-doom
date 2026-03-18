@@ -65,8 +65,8 @@ export const createDefaultSettings = () => {
             'automap-down': ['ArrowDown'],
             'automap-left': ['ArrowLeft'],
             'automap-right': ['ArrowRight'],
-            'automap-zoom-in': ['KeyEqual'],
-            'automap-zoom-out': ['KeyMinus'],
+            'automap-zoom-in': ['Equal'],
+            'automap-zoom-out': ['Minus'],
         }),
     };
     const touchControlSettings = {
@@ -203,7 +203,7 @@ export const createAppContext = () => {
         option('debug', settings.wireframe, 'Show geometry', ['off', 'visible', 'all']),
         option('debug', settings.renderMode, 'Render engine', ['r1', 'r2']),
         // experimental
-        toggle('experimental', settings.experimentalSoundHacks, 'Room accoustics (experimental)'),
+        toggle('experimental', settings.experimentalSoundHacks, 'Room acoustics (experimental)'),
     ];
 
     const audio = new AudioContext();

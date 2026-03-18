@@ -1,5 +1,5 @@
 <script lang="ts" module>
-    const alphaLevels = [.3, .6, 1];
+    const overlayAlpha = [.3, .6, 1];
 
     // colour schemes (classic, crispy, boom, zdoom)
     const colourSchemes = {
@@ -24,21 +24,15 @@
     };
     export type AutomapColourScheme = { [key in keyof typeof colourSchemes]: Color };
 
-    // store all these values the module so they persist for the duration of the session.
-    let alphaIndex = $state(1);
+    // store in a module so they persist for the duration of the session.
+    let overlayIndex = $state(1);
     let followMode = $state(true);
     let rotateMode = $state(true);
     let showGrid = $state(false);
-    // reset these values when map changes
-    let zoom = $state(500);
-    let mapOffset = $state(new Vector3());
-    let angle = $state(0);
-    let markIndex = 0;
-    let marks = $state(new Array<Vertex>(10).fill(null));
 </script>
 <script lang="ts">
-    import { Color, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Vector3, type Scene } from "three";
-    import { HALF_PI, type MapRuntime, maxZ, type Vertex } from "../../doom";
+    import { Color, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, type Scene } from "three";
+    import { HALF_PI, type MapRuntime, maxZ } from "../../doom";
     import { extend, T, useTask, useThrelte } from "@threlte/core";
     import { useFBO } from "@threlte/extras";
     import { LineSegments2, ShaderPass } from "three/examples/jsm/Addons";
@@ -64,14 +58,17 @@
     const { renderer, renderStage } = useThrelte();
     const fbo = useFBO();
 
+    let angle = $state(0);
+    let { zoom ,viewPosition, marks } = $state((() => map.automap)());
+    let markIndex = marks.indexOf(null) === -1 ? 0 : marks.indexOf(null);
     $effect(() => {
-        if (map) {
-            markIndex = 0;
-            marks.fill(null);
-            zoom = 500;
-            mapOffset.copy(map.player.position);
-            angle = 0;
-        }
+        map.automap.zoom = zoom;
+        map.automap.viewPosition = viewPosition;
+        map.automap.marks = marks;
+    });
+    $effect(() => {
+        viewPosition.x = map?.player.position.x ?? viewPosition.x;
+        viewPosition.y = map?.player.position.y ?? viewPosition.y;
     });
 
     const palette = $derived(map.game.wad.palettes[0]);
@@ -82,12 +79,11 @@
             return obj;
         }, {} as AutomapColourScheme));
 
-    // probably need to have some anti-aliasing when zoomed way out
     const automapPass = new ShaderPass({
         uniforms: {
             tDiffuse: { value: null },
             tBlend: { value: null },
-            tLevel: { value: alphaLevels[alphaIndex] },
+            tLevel: { value: overlayAlpha[overlayIndex] },
         },
         vertexShader: `
         varying vec2 vUv;
@@ -104,7 +100,7 @@
             gl_FragColor = mix(texture2D(tDiffuse, vUv), texture2D(tBlend, vUv), tLevel);
         }`,
     });
-    const overlayColour = $derived(alphaLevels[alphaIndex] === 1 ? colourScheme.background : new Color('black'));
+    const overlayColour = $derived(overlayAlpha[overlayIndex] === 1 ? colourScheme.background : new Color('black'));
 
     // reveal map as it becomes visible
     class ClipPerformanceMonitor {
@@ -130,7 +126,7 @@
     }
     const perf = new ClipPerformanceMonitor();
     const tickN = $derived(map.game.time.tickN);
-    const wallClipper = $derived(buildWallClipper(map.data, map.automapLines));
+    const wallClipper = $derived(buildWallClipper(map.data, map.automap.lines));
     const clipCam = $derived.by(() => {
         const cam = new PerspectiveCamera($fov, 1, .01, perf.clipDistance);
         cam.rotation.x = HALF_PI;
@@ -155,7 +151,6 @@
         'everything': 3,
     };
     let visibilityOverride = $state(0);
-    let dotPos = $state({ x: 0, y: 0 });
     let screenZoom = $derived(expoIn(zoom / 1000) * 10);
     let scene = $state<Scene>();
     let cam = $state<OrthographicCamera>();
@@ -167,22 +162,19 @@
         pass = automapPass;
         processKeyboardInput();
 
+        angle = rotateMode ? map.player.direction - HALF_PI : 0;
         const move = 600 * (input.shift ? 5 : 1) * delta / screenZoom;
-        mapOffset.x += Math.cos(angle) * move * input.x
-            + Math.cos(angle - HALF_PI) * move * input.y;
-        mapOffset.y += Math.sin(angle) * move * input.x
-            + Math.sin(angle - HALF_PI) * move * input.y;
-
+        if (followMode) {
+            viewPosition.x = map.player.position.x;
+            viewPosition.y = map.player.position.y;
+        } else {
+            viewPosition.x += move * (Math.cos(angle) * input.x + Math.cos(angle - HALF_PI) * input.y);
+            viewPosition.y += move * (Math.sin(angle) * input.x + Math.sin(angle - HALF_PI) * input.y);
+        }
         zoom = Math.max(200, Math.min(1000, zoom + map.game.input.aim.z + input.z * move * screenZoom));
         map.game.input.aim.setZ(0);
 
         visibilityOverride = automapOverride[$automapMode] || (map.player.inventory.val.items.computerMap ? 1 : 0);
-
-        angle = rotateMode ? map.player.direction - HALF_PI : 0;
-        if (followMode) {
-            mapOffset.x = map.player.position.x;
-            mapOffset.y = map.player.position.y;
-        }
 
         const lastRenderTarget = renderer.getRenderTarget();
         renderer.setRenderTarget(fbo);
@@ -190,8 +182,6 @@
         renderer.setRenderTarget(lastRenderTarget);
 
         automapPass.uniforms.tBlend.value = fbo.texture;
-        dotPos.x = cam.position.x = mapOffset.x;
-        dotPos.y = cam.position.y = mapOffset.y;
     }, { stage: renderStage, before: 'doom-render' });
 
     const buildKeyMap = (km: Partial<KeyMap>, keyFn: any) =>
@@ -205,7 +195,7 @@
     const activeKeys = $derived(buildKeyMap($keymap, {
         'automap-marker': () => {
             map.player.hudMessage.set(map.game.wad.gameDefinitions.text.M_MAPMARK.replace('%d', (markIndex % 10).toString()));
-            marks[markIndex++ % 10] = { x: mapOffset.x, y: mapOffset.y };
+            marks[markIndex++ % 10] = { x: viewPosition.x, y: viewPosition.y };
         },
         'automap-clear': () => {
             map.player.hudMessage.set(map.game.wad.gameDefinitions.text.M_MAPCLEAR);
@@ -216,16 +206,13 @@
         'automap-toggle': () => $showAutomap = !$showAutomap,
         'automap-follow': () => {
             followMode = !followMode;
-            if (followMode) {
-                mapOffset.set(map.player.position.x, map.player.position.y, 0);
-            }
             map.player.hudMessage.set(followMode
                 ? map.game.wad.gameDefinitions.text.M_MAPFOLLOW_ON
                 : map.game.wad.gameDefinitions.text.M_MAPFOLLOW_OFF);
         },
         'automap-overlay': () => {
-            alphaIndex = (alphaIndex + 1) % alphaLevels.length;
-            automapPass.uniforms.tLevel.value = alphaLevels[alphaIndex];
+            overlayIndex = (overlayIndex + 1) % overlayAlpha.length;
+            automapPass.uniforms.tLevel.value = overlayAlpha[overlayIndex];
         },
         'automap-rotate': () => {
             rotateMode = !rotateMode;
@@ -252,8 +239,7 @@
     const processKeyboardInput = () => {
         input.x = input.y = input.z = 0;
         input.shift = false;
-        Object.entries(keyState).forEach(([code, pressed]) =>
-            pressed && holdKeys[code]());
+        Object.entries(keyState).forEach(([code, pressed]) => pressed && holdKeys[code]());
     }
 
     const preventDefault = (ev: KeyboardEvent) =>
@@ -282,6 +268,8 @@
         rotation.x={0}
         rotation.y={0}
         rotation.z={angle}
+        position.x={viewPosition.x}
+        position.y={viewPosition.y}
         position.z={maxZ}
         far={2 * (maxZ + 1)}
         zoom={screenZoom}
@@ -306,8 +294,8 @@
             <T.Mesh
                 geometry={new PlaneGeometry(4, 4)}
                 material={new MeshBasicMaterial({ color: colourScheme.crosshair })}
-                position.x={dotPos.x}
-                position.y={dotPos.y}
+                position.x={viewPosition.x}
+                position.y={viewPosition.y}
             />
         {/if}
 
