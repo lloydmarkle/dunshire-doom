@@ -49,7 +49,7 @@
     const panels = [
         infoPanel(() => moving.values().reduce((count, mo) => count + (!mo.isDead && mo.isMonster ? 1 : 0), 0), 'monsters', 'plum', 'black'),
         infoPanel(() => moving.values().reduce((count, mo) => count + (isProjectile(mo) ? 1 : 0), 0), 'projectiles', 'cornsilk', 'black'),
-        infoPanel(() => tickTime, 'tic (ms)', 'deeppink', 'black'),
+        infoPanel(() => tickTime, 'ms/tic', 'deeppink', 'black'),
         infoPanel(() => renderer.info.render.triangles, 'tri', 'darkgrey', 'black'),
         infoPanel(() => renderer.info.render.calls, 'draw', 'darkgrey', 'black'),
     ];

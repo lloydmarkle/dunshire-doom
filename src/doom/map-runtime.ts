@@ -155,6 +155,8 @@ export class MapRuntime {
         });
         this.player = new PlayerMapObject(store(inv), playerThing);
         this.player.initializeStateMachine();
+        this.automap.viewPosition.x = this.player.position.x;
+        this.automap.viewPosition.y = this.player.position.y;
         this.players[this.players.length - 1] = this.player;
         this.objs.add(this.player);
         this.events.emit('mobj-added', this.player);

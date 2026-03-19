@@ -88,6 +88,11 @@ export const exportMap = (map: MapRuntime) => {
         actions: actionState,
         automap: {
             ...map.automap,
+            settings: {
+                grid: map.game.settings.automapGrid.val,
+                follow: map.game.settings.automapFollow.val,
+                rotate: map.game.settings.automapRotate.val,
+            },
             lines: [...map.automap.lines],
         },
     };
@@ -242,6 +247,9 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
         map.automap.marks = data.map.automap.marks;
         map.automap.viewPosition = data.map.automap.viewPosition;
         map.automap.zoom = data.map.automap.zoom;
+        map.game.settings.automapGrid.set(data.map.automap.settings.grid);
+        map.game.settings.automapFollow.set(data.map.automap.settings.follow);
+        map.game.settings.automapRotate.set(data.map.automap.settings.rotate);
     }
 
     // restore sector move actions and light animations (and switch toggles)

@@ -12,6 +12,7 @@
     import { bridgeEventsToReadables } from "./SvelteBridge";
     import { useDoomMap } from "./Context.svelte";
     import type { Vector3 } from "three";
+    import type { settings } from "node:cluster";
 
     export let map: MapRuntime;
     const { renderSectors } = useDoomMap();
@@ -21,7 +22,7 @@
         tracers = map.tracers;
     }
 
-    const showBlockmap = useAppContext().settings.showBlockMap;
+    const automapGrid = useAppContext().settings.automapGrid;
     const { editor } = useAppContext();
     const interact = interactivity({ enabled: $editor.active });
     $: interact.enabled.set($editor.active);
@@ -40,7 +41,7 @@
 
 <SkyBox />
 
-{#if $showBlockmap}
+{#if $automapGrid}
     <BlockMap {map} playerZ={$playerPos.z + 1}/>
 {/if}
 

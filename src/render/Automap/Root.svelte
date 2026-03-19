@@ -1,5 +1,7 @@
 <script lang="ts" module>
     const overlayAlpha = [.3, .6, 1];
+    // store in a module so it persists for the duration of the session.
+    let overlayIndex = $state(1);
 
     // colour schemes (classic, crispy, boom, zdoom)
     const colourSchemes = {
@@ -23,12 +25,6 @@
         'item': [112, 231, 231, 4],
     };
     export type AutomapColourScheme = { [key in keyof typeof colourSchemes]: Color };
-
-    // store in a module so they persist for the duration of the session.
-    let overlayIndex = $state(1);
-    let followMode = $state(true);
-    let rotateMode = $state(true);
-    let showGrid = $state(false);
 </script>
 <script lang="ts">
     import { Color, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, PlaneGeometry, type Scene } from "three";
@@ -53,7 +49,7 @@
     }
     let { map, paused, pass = $bindable() }: Props = $props();
 
-    const { keymap, fov, automapColours, automapMode } = useAppContext().settings;
+    const { keymap, fov, automapColours, automapMode, automapGrid, automapFollow, automapRotate } = useAppContext().settings;
     const { showAutomap } = useDoom();
     const { renderer, renderStage } = useThrelte();
     const fbo = useFBO();
@@ -65,10 +61,6 @@
         map.automap.zoom = zoom;
         map.automap.viewPosition = viewPosition;
         map.automap.marks = marks;
-    });
-    $effect(() => {
-        viewPosition.x = map?.player.position.x ?? viewPosition.x;
-        viewPosition.y = map?.player.position.y ?? viewPosition.y;
     });
 
     const palette = $derived(map.game.wad.palettes[0]);
@@ -162,16 +154,16 @@
         pass = automapPass;
         processKeyboardInput();
 
-        angle = rotateMode ? map.player.direction - HALF_PI : 0;
+        angle = $automapRotate ? map.player.direction - HALF_PI : 0;
         const move = 600 * (input.shift ? 5 : 1) * delta / screenZoom;
-        if (followMode) {
+        if ($automapFollow) {
             viewPosition.x = map.player.position.x;
             viewPosition.y = map.player.position.y;
         } else {
             viewPosition.x += move * (Math.cos(angle) * input.x + Math.cos(angle - HALF_PI) * input.y);
             viewPosition.y += move * (Math.sin(angle) * input.x + Math.sin(angle - HALF_PI) * input.y);
         }
-        zoom = Math.max(200, Math.min(1000, zoom + map.game.input.aim.z + input.z * move * screenZoom));
+        zoom = Math.max(100, Math.min(1400, zoom + map.game.input.aim.z + input.z * move * screenZoom));
         map.game.input.aim.setZ(0);
 
         visibilityOverride = automapOverride[$automapMode] || (map.player.inventory.val.items.computerMap ? 1 : 0);
@@ -202,11 +194,11 @@
             markIndex = 0;
             marks.fill(null);
         },
-        'automap-grid': () => showGrid = !showGrid,
+        'automap-grid': () => $automapGrid = !$automapGrid,
         'automap-toggle': () => $showAutomap = !$showAutomap,
         'automap-follow': () => {
-            followMode = !followMode;
-            map.player.hudMessage.set(followMode
+            $automapFollow = !$automapFollow;
+            map.player.hudMessage.set($automapFollow
                 ? map.game.wad.gameDefinitions.text.M_MAPFOLLOW_ON
                 : map.game.wad.gameDefinitions.text.M_MAPFOLLOW_OFF);
         },
@@ -215,8 +207,8 @@
             automapPass.uniforms.tLevel.value = overlayAlpha[overlayIndex];
         },
         'automap-rotate': () => {
-            rotateMode = !rotateMode;
-            map.player.hudMessage.set(rotateMode
+            $automapRotate = !$automapRotate;
+            map.player.hudMessage.set($automapRotate
                 ? map.game.wad.gameDefinitions.text.M_MAPROTATE_ON
                 : map.game.wad.gameDefinitions.text.M_MAPROTATE_OFF);
         },
@@ -284,13 +276,13 @@
             <Things {map} {colourScheme} />
         {/if}
 
-        {#if showGrid}
-            <BlockMap {map} />
+        {#if $automapGrid}
+            <BlockMap {map} colour={colourScheme.grid} />
         {/if}
 
         <MapMarkers {marks} {angle} />
 
-        {#if !followMode}
+        {#if !$automapFollow}
             <T.Mesh
                 geometry={new PlaneGeometry(4, 4)}
                 material={new MeshBasicMaterial({ color: colourScheme.crosshair })}

@@ -29,6 +29,9 @@ export interface GameSettings {
     randomNumbers: Store<'table' | 'computed'>,
     monsterAI: Store<'enabled' | 'disabled' | 'move-only' | 'fast'>;
     shotTraceSeconds: Store<number>;
+    automapGrid: Store<boolean>;
+    automapRotate: Store<boolean>;
+    automapFollow: Store<boolean>;
     // useful for birds eye view where we may not want to rotate the camera when the player rotates
     compassMove: Store<boolean>;
     invincibility: Store<boolean>;

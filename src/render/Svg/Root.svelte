@@ -23,7 +23,7 @@
     onMount(map.events.auto('mobj-removed', updateMobjs));
 
     const { position, direction } = map.player.renderData as any;
-    const { showBlockMap } = useAppContext().settings;
+    const { automapGrid } = useAppContext().settings;
 
     // DOOM vertexes are in the range -32768 and 32767 so maps have a fixed maximum size
     const mapSize = 65536;
@@ -116,7 +116,7 @@
             <BspDepthHeatMap {map} {renderSectors} />
         {/if}
 
-        {#if $showBlockMap}
+        {#if $automapGrid}
             <rect
                 x={bounds.left} y={bounds.bottom}
                 width={bounds.right - bounds.left} height={bounds.top - bounds.bottom}
@@ -189,7 +189,7 @@
             <li>
                 <label class="label cursor-pointer">
                     <span class="label-text">Blockmap</span>
-                    <input type="checkbox" class="checkbox" bind:checked={$showBlockMap} />
+                    <input type="checkbox" class="checkbox" bind:checked={$automapGrid} />
                 </label>
             </li>
             <li>
