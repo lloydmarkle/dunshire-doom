@@ -32,7 +32,7 @@
     // }
 
     const { editor, settings } = useAppContext();
-    const { playerLight, interpolateMovement, cameraMode } = settings;
+    const { playerLight, interpolateMovement, cameraMode, discreteMonsterInterpolation } = settings;
 
     function hit(ev) {
         if (!ev.instanceId) {
@@ -98,20 +98,21 @@
         $tranUniforms.doomExtraLight.value = extraLight;
     $: updateExtraLightUniforms($extraLight / 255);
 
-    function updateCameraMode(cameraMode: string) {
+    function resetSpriteMaterial(cameraMode: string, discreteInterpolation: boolean) {
         material = createSpriteMaterial(spriteSheet, lighting, { cameraMode });
         uniforms = material.uniforms;
         tranMaterial = createSpriteMaterialTransparent(spriteSheet, lighting, { cameraMode });
         tranUniforms = tranMaterial.uniforms;
 
-        opaqGeo.resetGeometry($cameraMode, material);
-        tranGeo.resetGeometry($cameraMode, tranMaterial);
+        const env = { camera: $cameraMode, discreteInterpolation };
+        opaqGeo.resetGeometry(env, material);
+        tranGeo.resetGeometry(env, tranMaterial);
         // set camera uniforms so we project sprites properly on the first frame
         updateCameraUniforms($threlteCam, $position, $angle);
         // force player position update because player sprite is hidden in 1p but visible in other cams
         map.player.positionChanged();
     }
-    $: updateCameraMode($cameraMode);
+    $: resetSpriteMaterial($cameraMode, $discreteMonsterInterpolation);
 
     function setShadowsEnabled(state: boolean) {
         opaqGeo.shadowState(state);

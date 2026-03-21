@@ -107,6 +107,8 @@ export const createDefaultSettings = () => {
         fov: writable(72),
         timescale: store(1),
         interpolateMovement: store(true),
+        // Seems people prefer discrete monster interpolation https://www.doomworld.com/forum/post/3011326
+        discreteMonsterInterpolation: store(true),
         useTextures: store(true),
         wireframe: writable<'off' | 'visible' | 'all'>('off'),
         fakeContrast: writable<'classic' | 'gradual' | 'off'>('classic'),
@@ -188,6 +190,7 @@ export const createAppContext = () => {
         range('advanced', settings.fov, 'Field of view (FOV)', 10, 150, 2),
         range('advanced', settings.lightScale, 'Brightness', .1, 4, .1),
         toggle('advanced', settings.interpolateMovement, 'Interpolate movement'),
+        toggle('advanced', settings.discreteMonsterInterpolation, 'Discrete monster move interpolation'),
         range('advanced', settings.timescale, 'Timescale', 0.1, 4, .1),
         option('advanced', settings.fakeContrast, 'Fake contrast', ['classic', 'gradual', 'off']),
         range('advanced', settings.fpsLimit, 'Max FPS', 5, 200, 5),

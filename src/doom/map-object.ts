@@ -383,6 +383,7 @@ export class MapObject {
     // misc data set and used by the renderer
     readonly renderData = {};
 
+    teleported = false;
     get isDead() { return this.health <= 0; }
     protected _positionChanged = false;
     protected _isMoving = false;
@@ -506,6 +507,7 @@ export class MapObject {
     get spriteCompletion() { return 1 - this.stateTics * this.spriteTime; }
 
     tick() {
+        this.teleported = false;
         this._isMoving = this.velocity.lengthSq() > stopVelocity;
         this._onGround = this.position.z <= this._zFloor;
 
@@ -609,6 +611,12 @@ export class MapObject {
         this.velocity.x += x;
         this.velocity.y += y;
         this.velocity.z += z;
+    }
+
+    teleport(x: number, y: number, z: number) {
+        this.teleported = true;
+        this.position.set(x, y, z);
+        this.applyPositionChanged();
     }
 
     kill(source?: MapObject) {

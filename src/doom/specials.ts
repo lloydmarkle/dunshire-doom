@@ -1159,9 +1159,7 @@ const createTeleportDefinition = (trigger: string, translateFn: typeof teleportR
 export const teleportReorientMove = (mobj: MapObject, dest: MapObject, ld?: LineDef) => {
     mobj.velocity.set(0, 0, 0);
     mobj.direction = dest.direction;
-    mobj.position.set(dest.position.x, dest.position.y, dest.sector.zFloor);
-    mobj.applyPositionChanged();
-    mobj.velocity.set(0, 0, 0);
+    mobj.teleport(dest.position.x, dest.position.y, dest.sector.zFloor);
 
     if (mobj.type === MapObjectIndex.MT_PLAYER) {
         // freeze player after teleporting
@@ -1170,8 +1168,7 @@ export const teleportReorientMove = (mobj: MapObject, dest: MapObject, ld?: Line
 }
 const teleportPreserveMove = (mobj: MapObject, dest: MapObject, ld?: LineDef) => {
     teleportPreserveMovement(mobj, ld, Math.cos(dest.direction), Math.sin(dest.direction));
-    mobj.position.set(dest.position.x, dest.position.y, dest.position.z);
-    mobj.applyPositionChanged();
+    mobj.teleport(dest.position.x, dest.position.y, dest.position.z);
 
     if (mobj.type === MapObjectIndex.MT_PLAYER) {
         // freeze player after teleporting
@@ -1224,12 +1221,11 @@ const lineWithTag = (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject)
         const frac = 1 - ((linedef.dx < 0.000001 && linedef.dx > -0.000001)
             ? (mobj.position.y - linedef.y) / linedef.dy
             : (mobj.position.x - linedef.x) / linedef.dx);
-        mobj.position.set(
+        mobj.teleport(
             ld.x + ld.dx * frac,
             ld.y + ld.dy * frac,
             (ld.left?.sector?.zFloor ?? ld.right.sector.zFloor) + (mobj.position.z - linedef.right.sector.zFloor),
         );
-        mobj.applyPositionChanged();
         return true;
     }
     return false;

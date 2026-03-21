@@ -36,7 +36,7 @@ const s = new Vector3();
 
 class RenderSprite {
     private lastSector: Sector = null;
-    private lastZ = 0;
+    private lastPosition = new Vector3();
     private spriteOffsetZ = 0;
     private isPlayer: boolean;
     private fixedSpriteFlags: number;
@@ -45,10 +45,10 @@ class RenderSprite {
         private spriteSheet: SpriteSheet,
         readonly idx: number, public mo: MapObject,
         private mesh: InstancedMesh, private n: number,
-        private env: { camera: string },
+        private env: { camera: string, discreteInterpolation: boolean },
     ) {
         this.isPlayer = mo instanceof PlayerMapObject;
-        this.lastZ = mo.position.z;
+        this.lastPosition.copy(mo.position);
         // mapObject.explode() removes this flag but to offset the sprite properly, we want to preserve it
         this.fixedSpriteFlags = ((mo.info.flags & MFFlags.MF_MISSILE || mo.type === MapObjectIndex.MT_EXTRABFG) ? 2 : 0);
 
@@ -75,10 +75,12 @@ class RenderSprite {
             | ((this.mo.info.flags & MFFlags.MF_INFLOAT) ? 16 : 0));
         this.mesh.geometry.attributes.texN.needsUpdate = true;
 
-        // movement info for interpolation
-        this.mesh.geometry.attributes.motion.array[this.n * 4 + 0] = sprite.ticks ? this.mo.info.speed / sprite.ticks : 0;
-        this.mesh.geometry.attributes.motion.array[this.n * 4 + 1] = this.mo.movedir;
-        this.mesh.geometry.attributes.motion.array[this.n * 4 + 2] = this.mo.map.game.time.tick.val;
+        if (!this.env.discreteInterpolation) {
+            // movement info for (continuous) interpolation
+            this.mesh.geometry.attributes.motion.array[this.n * 4 + 0] = sprite.ticks ? this.mo.info.speed / sprite.ticks : 0;
+            this.mesh.geometry.attributes.motion.array[this.n * 4 + 1] = this.mo.movedir;
+            this.mesh.geometry.attributes.motion.array[this.n * 4 + 2] = this.mo.map.game.time.tick.val;
+        }
         this.mesh.geometry.attributes.motion.array[this.n * 4 + 3] = this.mo.direction;
         this.mesh.geometry.attributes.motion.needsUpdate = true;
     }
@@ -101,17 +103,21 @@ class RenderSprite {
             this.mesh.geometry.attributes.doomLight.needsUpdate = true;
         }
 
-        // NB: don't interpolate player velocity because they already update every frame
-        // NB2: treat z-interpolation differently because xy interpolation is partially handled by movedir and if we treat
-        // it the same way, we get janky results
-        if (!this.isPlayer) {
-            // velocity for interpolation
-            this.mesh.geometry.attributes.vel.array[this.n * 3 + 0] = -this.mo.velocity.x;
-            this.mesh.geometry.attributes.vel.array[this.n * 3 + 1] = -this.mo.velocity.y;
-            this.mesh.geometry.attributes.vel.array[this.n * 3 + 2] = this.lastZ - this.mo.position.z;
+        // NB: don't interpolate player velocity because they already update every frame and it creates a big mess with shadows
+        if (!this.mo.teleported && !this.isPlayer) {
+            if (this.env.discreteInterpolation) {
+                this.mesh.geometry.attributes.vel.array[this.n * 3 + 0] = this.lastPosition.x - this.mo.position.x;
+                this.mesh.geometry.attributes.vel.array[this.n * 3 + 1] = this.lastPosition.y - this.mo.position.y;
+                this.mesh.geometry.attributes.vel.array[this.n * 3 + 2] = this.lastPosition.z - this.mo.position.z;
+            } else {
+                // NB: treat z-interpolation differently because xy interpolation is partially handled by movedir
+                this.mesh.geometry.attributes.vel.array[this.n * 3 + 0] = -this.mo.velocity.x;
+                this.mesh.geometry.attributes.vel.array[this.n * 3 + 1] = -this.mo.velocity.y;
+                this.mesh.geometry.attributes.vel.array[this.n * 3 + 2] = this.lastPosition.z - this.mo.position.z;
+            }
             this.mesh.geometry.attributes.vel.needsUpdate = true;
-            this.lastZ = this.mo.position.z;
         }
+        this.lastPosition.copy(this.mo.position);
     };
 
     dispose() {
@@ -128,7 +134,7 @@ export function createSpriteGeometry(spriteSheet: SpriteSheet, material: SpriteM
     // but would 10,000 be good? 20,000? 1,000? I'm not sure how to measure it.
     const chunkSize = 5_000;
     // track last used camera so we spawn chunks of geometry correctly
-    let env = { camera: '1p' };
+    let env: RenderSprite['env'] = { camera: '1p', discreteInterpolation: false };
 
     let thingsMeshes: InstancedMesh[] = [];
     const createChunk = () => {
@@ -162,8 +168,8 @@ export function createSpriteGeometry(spriteSheet: SpriteSheet, material: SpriteM
         }
     }
 
-    const resetGeometry = (cameraMode: string, mat: SpriteMaterial) => {
-        env.camera = cameraMode;
+    const resetGeometry = (newEnv: typeof env, mat: SpriteMaterial) => {
+        Object.assign(env, newEnv);
         material = mat;
 
         const ng = new PlaneGeometry();
@@ -171,6 +177,10 @@ export function createSpriteGeometry(spriteSheet: SpriteSheet, material: SpriteM
             ng.rotateX(-HALF_PI);
         }
         for (const mesh of thingsMeshes) {
+            if (newEnv.discreteInterpolation) {
+                mesh.geometry.attributes.motion.array.fill(0);
+                mesh.geometry.attributes.motion.needsUpdate = true;
+            }
             mesh.material = material.material;
             mesh.customDepthMaterial = material.depthMaterial;
             mesh.customDistanceMaterial = material.distanceMaterial;
