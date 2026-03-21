@@ -408,9 +408,9 @@ export class MapObject {
             this.renderShadow.set(true);
         }
 
-        this.mover = (this.info.flags & MFFlags.MF_MISSILE) ? missileMover : bodyMover;
-        // only players, monsters, and dropped things are moveable which affects how we choose zFloor and zCeil
+        // only players, monsters, and dropped things are moveable
         const moveable = this.isMonster || (this.info.flags & MFFlags.MF_DROPPED) || spec.moType === MapObjectIndex.MT_PLAYER;
+        this.mover = (this.info.flags & MFFlags.MF_MISSILE) ? missileMover : bodyMover;
         const nonMoverZFloor = (sector: Sector, zFloor: number) => (this.sector ?? sector).zFloor;
         const highestFittingZFloor = !moveable ? nonMoverZFloor
             : (sector: Sector, zFloor: number, zCeil: number) => {
@@ -452,12 +452,10 @@ export class MapObject {
             // change, we want to force object to the ground after the change
             const onGround = this.position.z <= this._zFloor;
             this._zCeil = lowestZCeil(sector, sector.zCeil);
-            this._zFloor = fromCeiling
-                ? this.zCeil - this.info.height
-                : highestZFloor(sector, sector.zFloor);
+            this._zFloor = highestZFloor(sector, sector.zFloor);
             // ceiling things or things on the ground always update
             if (fromCeiling || onGround) {
-                this.position.z = this.zFloor;
+                this.position.z = fromCeiling ? (this.zCeil - this.info.height) : this.zFloor;
                 this.positionChanged();
             }
         };
@@ -472,13 +470,11 @@ export class MapObject {
             const sector = updateBlockMapPosition(this);
             this._zCeil = lowestZCeil(sector, sector.zCeil);
             const lastZFloor = this._zFloor;
-            this._zFloor = fromCeiling && !this.isDead //<-- for keens
-                ? this.zCeil - this.info.height
-                // we want the sector with the highest floor which means we float a little when standing on an edge
-                : highestFittingZFloor(sector, sector.zFloor, this._zCeil);
+            // we want the sector with the highest floor which means we float a little when standing on an edge
+            this._zFloor = highestFittingZFloor(sector, sector.zFloor, this._zCeil);
             if (!this._sector) {
                 // first time setting sector so set zpos based on sector containing the object center
-                this.position.z = sector.zFloor;
+                this.position.z = fromCeiling ? (this.zCeil - this.info.height) : sector.zFloor
             }
             this._onGround = this.position.z <= this._zFloor;
             this._sector = sector;
@@ -554,6 +550,10 @@ export class MapObject {
         amount = Math.round(amount);
         this._attacker = source;
 
+        if (!(this.info.flags & MFFlags.MF_SHOOTABLE)) {
+            // this occurs when a lost soul slams into an obstacle
+            return;
+        }
         if (this.info.flags & MFFlags.MF_SKULLFLY) {
             this.velocity.set(0, 0, 0);
         }
