@@ -100,9 +100,12 @@ const bodyMover: Mover = (() => {
                     return true; // step/ceiling/drop-off collision is okay so try next line
                 }
             }
+            if (twoSided && blocking && self.sector !== hit.sector) {
+                // we've hit a two-sided blocking wall but we're move away from it because the hit sector is different so allow the move
+                slideMove(move, hit.line.dx, hit.line.dy);
+                return true;
+            }
 
-            // TODO: hmmm.. if we check for double hits here (after hitting specials), we risk triggering specials multiple times.
-            // maybe we should trigger specials after this? (that is how doom actually does it)
             if (hit.line.hitC === hitCount) {
                 // we've already hit this wall? stop moving because we're in a concave corner (e1m1 imp platform or e1m3 near blue key door)
                 move.set(0, 0, 0);
@@ -323,6 +326,10 @@ const updateBlockMapPosition = (() => {
     };
 })();
 
+export const isMonster = (spec: ThingSpec) =>
+    spec.moType !== MapObjectIndex.MT_PLAYER &&
+    (spec.class === 'M' || Boolean(spec.mo.flags & (MFFlags.MF_COUNTKILL | MFFlags.MF_SHOOTABLE | MFFlags.MF_SOLID)))
+
 export const maxFloatSpeed = 4;
 export const maxStepSize = 24;
 export const stopVelocity = 0.0001;
@@ -393,7 +400,7 @@ export class MapObject {
         this.info = { ...spec.mo };
         this.originalRadius = spec.mo.radius;
         this.type = spec.moType;
-        this.isMonster = spec.class === 'M';
+        this.isMonster = isMonster(spec);
         this.health = this.info.spawnhealth;
         this.reactiontime = map.game.skill === 5 ? 0 : this.info.reactiontime;
 

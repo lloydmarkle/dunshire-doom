@@ -2,7 +2,7 @@ import { store, type Store } from "./store";
 import { type MapData, type LineDef, type Thing, type Action, type Sector } from "./map-data";
 import { Vector3 } from "three";
 import { ToDegrees, ToRadians, ticksPerSecond } from "./math";
-import { PlayerMapObject, MapObject } from "./map-object";
+import { PlayerMapObject, MapObject, isMonster } from "./map-object";
 import { sectorChangeFunctions, pusherAction, sectorLightAnimations, triggerSpecial, type SpecialDefinition, type TriggerType, type SectorChanger } from "./specials";
 import { type Game, type GameTime } from "./game";
 import { MapObjectIndex, MFFlags, SoundIndex } from "./doom-things-info";
@@ -223,7 +223,7 @@ export class MapRuntime {
         // always spawn special things (players and teleports) even with skipInitialSpawn
         const allowSpawnMode = (this.game.settings.spawnMode.val === 'everything'
             || (this.game.settings.spawnMode.val === 'players-only' && thingSpec(this.game.wad, type).class === 'S')
-            || (this.game.settings.spawnMode.val === 'items-only' && thingSpec(this.game.wad, type).class !== 'M'));
+            || (this.game.settings.spawnMode.val === 'items-only' && !isMonster(thingSpec(this.game.wad, type))));
         if (!allowSpawnMode) {
             return;
         }
@@ -408,7 +408,7 @@ export class MapRuntime {
             }
         }
         for (const ld of this.data.linedefs) {
-            if (ld.special === 252 || ld.special === 253) {
+            if (ld.special === 252 || ld.special === 253 || ld.special === 224 || ld.special === 225) {
                 pusherAction(this, ld, linedefScrollSpeed(ld));
             }
 

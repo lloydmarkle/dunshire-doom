@@ -195,7 +195,7 @@ export class GameInput {
                 hitLine: hit => {
                     if (hit.line.special && hit.side === -1) {
                         this.map.triggerSpecial(hit.line, this.player, 'S');
-                        return false; // stop trace, we used a line
+                        return true; // continue trace even though we used a line (aaliens MAP24!)
                     } else if (hit.line.left) {
                         const front = (hit.side === -1 ? hit.line.right : hit.line.left).sector;
                         const back = (hit.side === -1 ? hit.line.left : hit.line.right).sector;

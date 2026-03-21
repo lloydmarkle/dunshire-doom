@@ -1169,8 +1169,8 @@ export const teleportReorientMove = (mobj: MapObject, dest: MapObject, ld?: Line
     }
 }
 const teleportPreserveMove = (mobj: MapObject, dest: MapObject, ld?: LineDef) => {
-    teleportPreserveMovement(mobj, ld, Math.cos(dest.direction), Math.sin(dest.direction), HALF_PI)
-    mobj.position.set(dest.position.x, dest.position.y, dest.sector.zFloor);
+    teleportPreserveMovement(mobj, ld, Math.cos(dest.direction), Math.sin(dest.direction));
+    mobj.position.set(dest.position.x, dest.position.y, dest.position.z);
     mobj.applyPositionChanged();
 
     if (mobj.type === MapObjectIndex.MT_PLAYER) {
@@ -1202,9 +1202,9 @@ const teleportPreserveMovement = (() => {
     const v1 = new Vector3();
     const v2 = new Vector3();
     const mat = new Matrix4();
-    return (mobj: MapObject, linedef: LineDef, dx: number, dy: number, angleOffset = Math.PI) => {
+    return (mobj: MapObject, linedef: LineDef, dx: number, dy: number, angleOffset = 0) => {
         // rotate player and velocity based on angle between teleport lines
-        v1.set(linedef.dx, linedef.dy, 0);
+        v1.set(-linedef.dy, linedef.dx, 0);
         v2.set(dx, dy, 0);
         const angleDelta = v1.angleTo(v2) + angleOffset;
         mobj.direction += angleDelta;
@@ -1212,7 +1212,7 @@ const teleportPreserveMovement = (() => {
     }
 })();
 
-const lineWithTag = (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject) => boolean, angleOffset = Math.PI) => {
+const lineWithTag = (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject) => boolean, angleOffset = -HALF_PI) => {
     const lines = mobj.map.linedefsByTag.get(linedef.tag);
     for (const ld of lines) {
         if (ld === linedef) {
@@ -1235,7 +1235,7 @@ const lineWithTag = (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject)
     return false;
 }
 const lineWithTagReversed = (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject) => boolean) =>
-    lineWithTag(mobj, linedef, applyFn, 0);
+    lineWithTag(mobj, linedef, applyFn, HALF_PI);
 
 export const telefragTargets = (() => {
     let self: MapObject;
@@ -1512,18 +1512,48 @@ export function exitLevel(mobj: MapObject, target: 'secret' | 'normal', nextMapO
 // but empirically, that feels fast and for some maps (SODFINAL MAP12 and AALIENS MAP01) this leaves the player in about
 // the same spot as dsda-doom does.
 const carryFactor = 2.37 / 32;
+const normalPusher = (mo: MapObject, sector: Sector, move: Vector3) => {
+    if (mo.zFloor <= sector.zFloor) {
+        mo.velocity.add(move);
+    }
+};
+const windPusher = (mo: MapObject, sector: Sector, move: Vector3) => {
+    const floorDelta = mo.position.z - sector.zFloor;
+    if (floorDelta > .1) {
+        mo.velocity.add(move);
+    } else if (floorDelta > -.1) {
+        mo.velocity.addScaledVector(move, .5);
+    }
+};
+const currentPusher = (mo: MapObject, sector: Sector, move: Vector3) => {
+    // this is the same as normal pusher really so, is that correct? I'm not sure where to get test cases
+    if (mo.position.z - sector.zFloor < .1) {
+        mo.velocity.add(move);
+    }
+};
 export function pusherAction(map: MapRuntime, linedef: LineDef, scrollSpeed: { dx: number, dy: number }) {
     const sectors = map.sectorsByTag.get(linedef.tag);
     if (!sectors) {
         return;
     }
+
     const movement = new Vector3(scrollSpeed.dx * carryFactor, scrollSpeed.dy * carryFactor, 0);
+    const pusher =
+        linedef.special === 224 ? windPusher :
+        linedef.special === 225 ? currentPusher :
+        normalPusher;
     map.actions.add(() => {
         for (const sector of sectors) {
+            if (pusher !== normalPusher && !(sector.type & 0x200)) {
+                // wind and current only apply with a special sector type bit
+                continue;
+            }
+
             for (const mobj of sectorObjects(map, sector)) {
-                if (mobj.zFloor <= sector.zFloor && !(mobj.info.flags & MFFlags.MF_NOCLIP)) {
-                    mobj.velocity.add(movement);
+                if (mobj.info.flags & MFFlags.MF_NOCLIP) {
+                    continue;
                 }
+                pusher(mobj, sector, movement);
             }
         }
     });

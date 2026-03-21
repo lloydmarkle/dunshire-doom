@@ -1054,11 +1054,10 @@ function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines
             const front = hit.side <= 0 ? hit.line.right.sector : hit.line.left.sector;
             const back = hit.side <= 0 ? hit.line.left.sector : hit.line.right.sector;
             if (blocking) {
-                // if it's a blocking wall but the back sector is the same as the start sector, we allow the move
-                // because it means we are moving away from the wall. For example, many imps in E1M7 are stuck in
-                // blocking wall/window ledges so this lets them move.
-                // Make sure front and back sectors are not the same (see grate walls after the zigzag in E1M1)
-                if (mobj.sector === back && front !== back) {
+                // if it's a blocking wall but the hit sector is not our current sector, we assume it means we are
+                // moving away from the wall. For example, many imps in E1M7 are stuck in blocking wall/window ledges
+                // so this lets them move.
+                if (mobj.sector !== hit.sector) {
                     continue;
                 }
                 return hit;
