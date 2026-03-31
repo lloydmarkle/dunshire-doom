@@ -552,10 +552,10 @@ const effect =
         }
     };
 const applyChangeEffect = (map: MapRuntime, to: Sector, change?: ChangeEffect) => {
-    if (change.newSectorType) {
+    if (change.newSectorType !== undefined) {
         to.type = change.newSectorType;
     }
-    if (change.newFloorFlat) {
+    if (change.newFloorFlat !== undefined) {
         to.floorFlat = change.newFloorFlat;
         map.events.emit('sector-flat', to);
         map.initializeFlatTextureAnimation(to, 'floorFlat');
