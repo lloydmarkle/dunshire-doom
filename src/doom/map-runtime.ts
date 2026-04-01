@@ -397,9 +397,10 @@ export class MapRuntime {
 
         const v1 = new Vector3();
         const v2 = new Vector3();
+        const zeroScrollSpeed = { dx: 0, dy: 0 };
         const addScrollSpeed = (ld: LineDef, dx: number, dy: number) => {
             // NOTE we create new objects here because otherwise we update the zeroScroll object and all lines change
-            if (ld.scrollSpeed.dx === 0 && ld.scrollSpeed.dy === 0) {
+            if (!ld.scrollSpeed || (ld.scrollSpeed.dx === 0 && ld.scrollSpeed.dy === 0)) {
                 return { dx, dy };
             } else {
                 ld.scrollSpeed.dx += dx;
@@ -408,6 +409,7 @@ export class MapRuntime {
             }
         }
         for (const ld of this.data.linedefs) {
+            ld.scrollSpeed = zeroScrollSpeed;
             if (ld.special === 252 || ld.special === 253 || ld.special === 224 || ld.special === 225) {
                 pusherAction(this, ld, linedefScrollSpeed(ld));
             }

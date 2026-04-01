@@ -34,7 +34,6 @@ export function thingsLump(lump: Lump) {
     return things;
 }
 
-const zeroScroll = { dx: 0, dy: 0 };
 export interface LineDef extends Line {
     num: number;
     flags: number;
@@ -44,7 +43,7 @@ export interface LineDef extends Line {
     left?: SideDef;
     // used by renderer
     transparentWindowHack: boolean;
-    scrollSpeed: { dx: number, dy: number };
+    scrollSpeed?: { dx: number, dy: number };
     // For game processing
     switchState: any;
     hitC: number; // don't hit the same line twice during collision detection
@@ -73,7 +72,6 @@ function lineDefsLump(lump: Lump, vertexes: Vertex[], sidedefs: SideDef[]) {
             right: sidedefs[rightSidedef],
             switchState: null,
             hitC: 0,
-            scrollSpeed: zeroScroll,
             transparentWindowHack: false,
         };
         if (!linedefs[i].right) {
