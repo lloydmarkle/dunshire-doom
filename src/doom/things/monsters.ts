@@ -1051,18 +1051,15 @@ function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines
             }
 
             const blocking = Boolean(hit.line.flags & (0x0002 | 0x0001)); // blocks monsters or players and monsters
-            const front = hit.side <= 0 ? hit.line.right.sector : hit.line.left.sector;
-            const back = hit.side <= 0 ? hit.line.left.sector : hit.line.right.sector;
             if (blocking) {
-                // if it's a blocking wall but the hit sector is not our current sector, we assume it means we are
-                // moving away from the wall. For example, many imps in E1M7 are stuck in blocking wall/window ledges
-                // so this lets them move.
-                if (mobj.sector !== hit.sector) {
+                if (mobj.spawnSkipLines.has(hit.line)) {
                     continue;
                 }
                 return hit;
             }
 
+            const front = hit.side <= 0 ? hit.line.right.sector : hit.line.left.sector;
+            const back = hit.side <= 0 ? hit.line.left.sector : hit.line.right.sector;
             const stepUpOK =
                 (back.zFloor < front.zFloor) // not a step up
                 || (back.zFloor - mobj.position.z <= maxStepSize && maxFloorChangeOK);

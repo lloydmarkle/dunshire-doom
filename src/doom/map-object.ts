@@ -3,7 +3,7 @@ import { thingSpec } from "./things";
 import { StateIndex, MFFlags, type MapObjectInfo, MapObjectIndex, SoundIndex } from "./doom-things-info";
 import { Vector3 } from "three";
 import { HALF_PI, signedLineDistance, type Vertex, randInt, ticksPerSecond, sweepAABBLine } from "./math";
-import { hittableThing, type Sector, type TraceHit, hitSkyFlat, hitSkyWall, type TraceParams, type Block, baseMoveTrace, type BlockRegion, zeroVec } from "./map-data";
+import { hittableThing, type Sector, type TraceHit, hitSkyFlat, hitSkyWall, type TraceParams, type Block, baseMoveTrace, type BlockRegion, zeroVec, type LineDef } from "./map-data";
 import { type GameTime } from "./game";
 import { mobjStateMachine } from "./sprite";
 import type { MapRuntime } from "./map-runtime";
@@ -100,9 +100,7 @@ const bodyMover: Mover = (() => {
                     return true; // step/ceiling/drop-off collision is okay so try next line
                 }
             }
-            if (twoSided && blocking && self.sector !== hit.sector) {
-                // we've hit a two-sided blocking wall but we're move away from it because the hit sector is different so allow the move
-                slideMove(move, hit.line.dx, hit.line.dy);
+            if (self.spawnSkipLines.has(hit.line)) {
                 return true;
             }
 
@@ -339,12 +337,14 @@ export class MapObject {
     private static objectCounter = 0;
     readonly id = MapObject.objectCounter++;
 
+    // collision detection stuff
     // check for already hit lines/mobjs
     hitC: number;
     blockHit = 0;
     blockArea: BlockRegion = [-1, -1, -1, -1];
     sectorMap = new Map<Sector, number>();
     private readonly mover: Mover;
+    spawnSkipLines = new Set<LineDef>();
 
     protected _zFloor = -Infinity;
     protected _zCeil = Infinity;
@@ -377,7 +377,7 @@ export class MapObject {
 
     readonly info: MapObjectInfo;
     health = 0;
-    readonly position: Vector3;
+    readonly position = new Vector3();
     readonly velocity = new Vector3();
     readonly renderShadow = store(false);
     // misc data set and used by the renderer
@@ -461,7 +461,6 @@ export class MapObject {
             }
         };
 
-        this.position = new Vector3(pos.x, pos.y, 0);
         this.positionChanged = () => {
             this._positionChanged = true;
             this._onGround = this.position.z <= this._zFloor;
@@ -482,9 +481,15 @@ export class MapObject {
             if (lastZFloor !== this._zFloor) {
                 this.applyGravity();
             }
+            this.spawnSkipLines.forEach(ld => {
+                const hit = sweepAABBLine(this.position, this.info.radius, zeroVec, ld);
+                if (!hit) {
+                    this.spawnSkipLines.delete(ld);
+                }
+            });
             map.events.emit('mobj-updated-position', this);
         };
-        this.applyPositionChanged();
+        this.teleport(pos.x, pos.y, 0);
     }
 
     initializeStateMachine() {
@@ -617,6 +622,24 @@ export class MapObject {
         this.teleported = true;
         this.position.set(x, y, z);
         this.applyPositionChanged();
+
+        // DOOM's collision detection happened in discrete steps so it was sometimes okay for objects to spawn or teleport
+        // onto blocking lines so long as the next move moved them off it. Our continuous system doesn't handle this well
+        // so instead we keep a list of blocking walls we spawn on top of and skip them. Kind of hack.
+        const blockFlags = this.isMonster ? 0x0003 : 0x0001;
+        this.map.data.blockMap.regionTracer(this.blockArea, block => {
+            for (let i = 0, n = block.segs.length; i < n; i++) {
+                const seg = block.segs[i];
+                const blocking = seg.linedef.left && Boolean(seg.linedef.flags & blockFlags);
+                if (!blocking || this.spawnSkipLines.has(seg.linedef)) {
+                    continue;
+                }
+                const hit = sweepAABBLine(this.position, this.info.radius, zeroVec, seg);
+                if (hit) {
+                    this.spawnSkipLines.add(seg.linedef);
+                }
+            }
+        });
     }
 
     kill(source?: MapObject) {
