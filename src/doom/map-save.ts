@@ -153,58 +153,6 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
     map.player.weapon.val.flashSM.stateIndex = data.player.weaponFlashState;
     map.player.weapon.val.flashSM.stateTics = data.player.weaponFlashTic;
 
-    // restore mobjs
-    let mobjs: MapObject[] = [];
-    let restoredPlayer = false;
-    // do this in reverse so we get the right player object. It would be nice not to handle players in a special case
-    // but camera movement and player movement are both messy right now. We also need to do it in two passes to make
-    // sure we get the correct mobj when looking at chaseTargetId and traceTargetId
-    for (let i = data.map.things.length - 1; i >= 0; i--) {
-        const thing = data.map.things[i];
-        let mo = new MapObject(map, thingSpec(map.game.wad, thing.type), { x: thing.position.x, y: thing.position.y }, thing.direction);
-        if (thing.type === 0 && !restoredPlayer) {
-            // player restore is a little different. Other mobjs are reset to default because they are
-            // created fresh but players needs some properties to be reset manually
-            restoredPlayer = true;
-            player.health = mo.health;
-            (player.info as any) = mo.info;
-            player.reactiontime = mo.reactiontime;
-            mo.dispose();
-            mo = player;
-        }
-        mobjs.push(mo);
-
-        mo.direction = thing.direction;
-        mo.position.set(thing.position.x, thing.position.y, thing.position.z);
-        mo.applyPositionChanged();
-        if ('velocity' in thing) mo.velocity.set(thing.velocity.x, thing.velocity.y, thing.velocity.z);
-        if ('health' in thing) mo.health = thing.health;
-        if ('radius' in thing) mo.info.radius = thing.radius;
-        if ('height' in thing) mo.info.height = thing.height;
-        if ('flags' in thing) mo.info.flags = thing.flags;
-        if ('movedir' in thing) mo.movedir = thing.movedir;
-        if ('movecount' in thing) mo.movecount = thing.movecount;
-        if ('reactiontime' in thing) mo.reactiontime = thing.reactiontime;
-        if ('chaseThreshold' in thing) mo.chaseThreshold = thing.chaseThreshold;
-        if ('lastPlayerCheck' in thing) mo.lastPlayerCheck = thing.lastPlayerCheck;
-        mo.stateIndex = thing.state ?? mo.info.spawnstate;
-        if ('stateTics' in thing) mo.stateTics = thing.stateTics;
-    }
-    mobjs.reverse();
-    // destroy non-player mobjs becasue the loop below will add them back. Note also remove player to make sure it is added
-    // back in the right place
-    map.objs.values().filter(e => e !== player).forEach(e => map.destroy(e));
-    map.objs.delete(player);
-    for (let i = 0; i < data.map.things.length; i++) {
-        const thing = data.map.things[i];
-        // now that we have the list of mobjs, reset their chase and trace targets
-        if ('chaseTargetId' in thing) mobjs[i].chaseTarget = mobjs[thing.chaseTargetId];
-        if ('tracerTargetId' in thing) mobjs[i].tracerTarget = mobjs[thing.tracerTargetId];
-        // add them to the map list
-        map.objs.add(mobjs[i]);
-        map.events.emit('mobj-added', mobjs[i]);
-    }
-
     // restore map sectors and linedefs then apply saved diffs
     map.initialMapState.restore();
     for (let sec of data.map.sectors) {
@@ -235,6 +183,58 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
             if ('upper' in ld) dest.right.upper = ld.upper;
         }
         map.events.emit('wall-texture', dest);
+    }
+
+    // restore mobjs (after restoring MAP so z-position is correct)
+    let mobjs: MapObject[] = [];
+    let restoredPlayer = false;
+    // do this in reverse so we get the right player object. It would be nice not to handle players in a special case
+    // but camera movement and player movement are both messy right now. We also need to do it in two passes to make
+    // sure we get the correct mobj when looking at chaseTargetId and traceTargetId
+    for (let i = data.map.things.length - 1; i >= 0; i--) {
+        const thing = data.map.things[i];
+        let mo = new MapObject(map, thingSpec(map.game.wad, thing.type), { x: thing.position.x, y: thing.position.y }, thing.direction);
+        if (thing.type === 0 && !restoredPlayer) {
+            // player restore is a little different. Other mobjs are reset to default because they are
+            // created fresh but players needs some properties to be reset manually
+            restoredPlayer = true;
+            player.health = mo.health;
+            (player.info as any) = mo.info;
+            player.reactiontime = mo.reactiontime;
+            mo.dispose();
+            mo = player;
+        }
+        mobjs.push(mo);
+
+        mo.teleported = true;
+        mo.direction = thing.direction;
+        mo.position.set(thing.position.x, thing.position.y, thing.position.z);
+        mo.applyPositionChanged();
+        if ('velocity' in thing) mo.velocity.set(thing.velocity.x, thing.velocity.y, thing.velocity.z);
+        if ('health' in thing) mo.health = thing.health;
+        if ('radius' in thing) mo.info.radius = thing.radius;
+        if ('height' in thing) mo.info.height = thing.height;
+        if ('flags' in thing) mo.info.flags = thing.flags;
+        if ('movedir' in thing) mo.movedir = thing.movedir;
+        if ('movecount' in thing) mo.movecount = thing.movecount;
+        if ('reactiontime' in thing) mo.reactiontime = thing.reactiontime;
+        if ('chaseThreshold' in thing) mo.chaseThreshold = thing.chaseThreshold;
+        if ('lastPlayerCheck' in thing) mo.lastPlayerCheck = thing.lastPlayerCheck;
+        mo.stateIndex = thing.state ?? mo.info.spawnstate;
+        if ('stateTics' in thing) mo.stateTics = thing.stateTics;
+    }
+    mobjs.reverse();
+    // remove player because we'll re-use it. destroy non-player mobjs becasue the loop below will add them back.
+    map.objs.delete(player);
+    map.objs.values().forEach(e => map.destroy(e));
+    for (let i = 0; i < data.map.things.length; i++) {
+        const thing = data.map.things[i];
+        // now that we have the list of mobjs, reset their chase and trace targets
+        if ('chaseTargetId' in thing) mobjs[i].chaseTarget = mobjs[thing.chaseTargetId];
+        if ('tracerTargetId' in thing) mobjs[i].tracerTarget = mobjs[thing.tracerTargetId];
+        // add them to the map list
+        map.objs.add(mobjs[i]);
+        map.events.emit('mobj-added', mobjs[i]);
     }
 
     // restore automap
