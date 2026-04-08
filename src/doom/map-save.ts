@@ -320,6 +320,7 @@ export const captureInitialMapState = (map: MapRuntime) => {
         for (let i = 0; i < linedefs.length; i++) {
             const ini = linedefs[i];
             const ld = map.data.linedefs[i];
+            ld.scrollSpeed = null;
             if (ini.lower !== ld.right.lower || ini.middle !== ld.right.middle || ini.upper !== ld.right.upper || ini.special !== ld.special) {
                 ld.right.lower = ini.lower ?? ld.right.lower;
                 ld.right.middle = ini.middle ?? ld.right.middle;

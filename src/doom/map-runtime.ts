@@ -409,7 +409,7 @@ export class MapRuntime {
             }
         }
         for (const ld of this.data.linedefs) {
-            ld.scrollSpeed = zeroScrollSpeed;
+            ld.scrollSpeed = ld.scrollSpeed ?? zeroScrollSpeed;
             if (ld.special === 252 || ld.special === 253 || ld.special === 224 || ld.special === 225) {
                 pusherAction(this, ld, linedefScrollSpeed(ld));
             }
