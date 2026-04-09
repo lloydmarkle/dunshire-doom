@@ -73,7 +73,8 @@ export function loadGameDefinitions(wad: DoomWad) {
 type RemoveFirst<T extends unknown[]> = T extends [infer _First, ...infer R] ? R : T;
 function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
     let lcActions = new Map(Object.keys(ActionIndex).map(e => [e.toLowerCase(), ActionIndex[e]]));
-    const lines = new TextDecoder().decode(data).split('\n').map(e => e.trim());
+    const lines = new TextDecoder().decode(data).split('\n')
+        .filter(e => !e.startsWith('#')).map(e => e.split('#')[0].trim());
     let dehackedWarnings: string[] = [];
     let i = 0;
 
@@ -191,9 +192,19 @@ function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
     function applyStringsBlock() {
         i += 1;
         while (continueBlock()) {
-            let [key, text] = lines[i].split('=').map(e => e.trim());
+            let [key, text] = readString();
             gameDef.text[key] = text.replaceAll('\\n', '\n');
             i += 1;
+        }
+
+        function readString() {
+            let [key, text] = lines[i].split('=').map(e => e.trim())
+            while (text.endsWith('\\')) {
+                text = text.slice(0, -1);
+                i += 1;
+                text += lines[i].trim();
+            }
+            return [key, text.trim()];
         }
     }
 
