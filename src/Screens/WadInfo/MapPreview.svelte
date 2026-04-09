@@ -17,10 +17,10 @@
         // figure out map dimensions
         let bounds = { top: -Infinity, bottom: Infinity, left: Infinity, right: -Infinity };
         for (const ld of linedefs) {
-            bounds.top = Math.max(ld.v[0].y, ld.v[1].y, bounds.top);
-            bounds.bottom = Math.min(ld.v[0].y, ld.v[1].y, bounds.bottom);
-            bounds.left = Math.min(ld.v[0].x, ld.v[1].x, bounds.left);
-            bounds.right = Math.max(ld.v[0].x, ld.v[1].x, bounds.right);
+            bounds.top = Math.max(ld.y, ld.y + ld.dy, bounds.top);
+            bounds.bottom = Math.min(ld.y, ld.y + ld.dy, bounds.bottom);
+            bounds.left = Math.min(ld.x, ld.x + ld.dx, bounds.left);
+            bounds.right = Math.max(ld.x, ld.x + ld.dx, bounds.right);
         }
 
         if (canvas) {
@@ -56,10 +56,10 @@
                 palette[96];
             g.strokeStyle = '#' + lineColour.getHexString();
 
-            let x1 = (ld.v[0].x - bounds.left - offset.x) * tScale + cOffset.x;
-            let y1 = (bounds.top - ld.v[0].y - offset.y) * tScale + cOffset.y;
-            let x2 = (ld.v[1].x - bounds.left - offset.x) * tScale + cOffset.x;
-            let y2 = (bounds.top - ld.v[1].y - offset.y) * tScale + cOffset.y;
+            let x1 = (ld.x - bounds.left - offset.x) * tScale + cOffset.x;
+            let y1 = (bounds.top - ld.y - offset.y) * tScale + cOffset.y;
+            let x2 = ((ld.x + ld.dx) - bounds.left - offset.x) * tScale + cOffset.x;
+            let y2 = (bounds.top - (ld.y + ld.dy) - offset.y) * tScale + cOffset.y;
             g.beginPath();
             g.moveTo(x1 + canvasPadding, y1 + canvasPadding);
             g.lineTo(x2 + canvasPadding, y2 + canvasPadding);
