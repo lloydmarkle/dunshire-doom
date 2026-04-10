@@ -96,6 +96,10 @@ export class MapRuntime {
     readonly disposables: (() => void)[] = [];
     get isActive() { return Boolean(this.disposables.length); }
 
+    // doom2's boss has special state
+    currentBrainTarget = 0;
+    brainTargets: MapObject[] = [];
+
     // save games need to keep track of changed sectors and linedefs (switches)
     // (animated textures kind of mess this up but it's not a huge deal)
     // We also use this to reset map geometry during game load

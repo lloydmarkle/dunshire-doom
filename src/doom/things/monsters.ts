@@ -7,6 +7,7 @@ import { Vector3 } from 'three';
 import { hittableThing, zeroVec, type LineTraceHit, type TraceHit, type Sector,  type TraceParams, type MapObjectTraceHit, baseMoveTrace } from '../map-data';
 import { attackRange, checkMissileSpawn, meleeRange, meleeRangeSqr, shotTracer, spawnPuff } from './weapons';
 import { exitLevel, isMonsterMoveBlocked, telefragTargets, teleportReorientMove } from '../specials';
+import type { MapRuntime } from '../map-runtime';
 
 export const monsters: ThingType[] = [
     { type: 7, class: 'M', description: 'Spiderdemon' },
@@ -55,8 +56,6 @@ type MonsterAction = (mobj: MapObject) => void;
 type ActionMap = { [key: number]: MonsterAction };
 
 let brainSpitToggle = false;
-let currentBrainTarget = 0;
-let brainTargets: MapObject[] = [];
 const brainExplosionVelocity = 255 * 512 / (1 << 16);
 const doom2BossActions: ActionMap = {
 	[ActionIndex.A_BrainDie]: mobj => {
@@ -84,9 +83,8 @@ const doom2BossActions: ActionMap = {
     },
 	[ActionIndex.A_BrainAwake]: mobj => {
         mobj.map.game.playSound(SoundIndex.sfx_bossit);
-        // find all brain targets (ideally we could attach this to the map but I guess it's okay to use a global variable)
-        currentBrainTarget = 0;
-        brainTargets = [...mobj.map.objs].filter(mo => mo.type === MapObjectIndex.MT_BOSSTARGET);
+        mobj.map.currentBrainTarget = 0;
+        mobj.map.brainTargets = brainTargets(mobj.map);
     },
 	[ActionIndex.A_BrainSpit]: mobj => {
         brainSpitToggle = !brainSpitToggle;
@@ -94,8 +92,8 @@ const doom2BossActions: ActionMap = {
             return;
         }
 
-        const target = brainTargets[currentBrainTarget];
-        currentBrainTarget = (currentBrainTarget + 1) % brainTargets.length;
+        const target = mobj.map.brainTargets[mobj.map.currentBrainTarget];
+        mobj.map.currentBrainTarget = (mobj.map.currentBrainTarget + 1) % mobj.map.brainTargets.length;
 
         const missile = shootMissile(mobj, target, MapObjectIndex.MT_SPAWNSHOT);
         missile.chaseTarget = target;
@@ -145,6 +143,9 @@ const doom2BossActions: ActionMap = {
         mobj.map.destroy(mobj);
     },
 };
+
+export const brainTargets = (map: MapRuntime) =>
+    [...map.objs].filter(mo => mo.type === MapObjectIndex.MT_BOSSTARGET);
 
 const archvileActions: ActionMap = {
     [ActionIndex.A_VileChase]: (() => {

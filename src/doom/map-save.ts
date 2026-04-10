@@ -4,6 +4,7 @@ import { MapObject, stopVelocity } from "./map-object";
 import type { MapRuntime } from "./map-runtime";
 import { tickTime } from "./math";
 import { inventoryWeapon, thingSpec } from "./things";
+import { brainTargets } from "./things/monsters";
 
 export type MapExport = ReturnType<typeof exportMap>;
 
@@ -86,6 +87,7 @@ export const exportMap = (map: MapRuntime) => {
         sectors: [...map.data.sectors.filter(sectorChanged).map(sectorState)],
         linedefs: [...map.data.linedefs.filter(linedefChanged).map(linedefState)],
         actions: actionState,
+        currentBrainTarget: map.currentBrainTarget,
         automap: {
             ...map.automap,
             settings: {
@@ -236,6 +238,8 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
         map.objs.add(mobjs[i]);
         map.events.emit('mobj-added', mobjs[i]);
     }
+    map.currentBrainTarget = data.map.currentBrainTarget ?? 0;
+    map.brainTargets = brainTargets(map);
 
     // restore automap
     let automapLines = (('lines' in data.map.automap) ? data.map.automap.lines : data.map.automap) ?? [];
