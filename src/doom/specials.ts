@@ -630,16 +630,15 @@ const moveActions: { [key in BaseMoverState['type']]: MoverFunction<any> } = {
         sector.zCeil += state.speed * state.direction;
 
         let finished = false;
-        if (sector.zCeil > state.topHeight) {
+        if (state.direction > 0 && sector.zCeil > state.topHeight) {
             finished = state.fn === 'closeWaitOpen' || state.fn === 'openAndStay';
             state.ticks = state.waitDelay;
             sector.zCeil = state.topHeight;
-        } else if (sector.zCeil < state.bottomHeight) {
+        } else if (state.direction < 0 && sector.zCeil < state.bottomHeight) {
             finished = state.fn === 'openWaitClose' || state.fn === 'closeAndStay';
             state.ticks = state.waitDelay;
             sector.zCeil = state.bottomHeight;
         }
-
         // crush (and reverse direction)
         const mobjs = sectorObjects(map, sector);
         const hitSolid = state.direction === -1 && isCrushing(sector, mobjs, crushNonSolid);
