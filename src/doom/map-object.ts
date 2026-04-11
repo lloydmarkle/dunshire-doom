@@ -96,7 +96,6 @@ const bodyMover: Mover = (() => {
                             return start.equals(self.position);
                         }
                     }
-
                     return true; // step/ceiling/drop-off collision is okay so try next line
                 }
             }
