@@ -671,8 +671,8 @@ export function mapGeometryUpdater(textures: MapTextureAtlas) {
             attr.doomMotion.array[offset3 + 1] = attr.doomMotion.array[offset3 + 4] = offsetMotion;
         } else {
             // upper walls and lower unpegged
-            attr.doomMotion.array[offset3 + 7] = attr.doomMotion.array[offset3 + 10] = offsetMotion;
-            attr.doomMotion.array[offset3 + 1] = attr.doomMotion.array[offset3 + 4] = -topMotion + bottomMotion + offsetMotion;
+            // maybe we need offsetMotion (or something) if we start clipping upper walls
+            attr.doomMotion.array[offset3 + 1] = attr.doomMotion.array[offset3 + 4] = -topMotion + bottomMotion;
         }
         attr.doomMotion.needsUpdate = true;
 
