@@ -70,37 +70,37 @@ const doomSpecials: { [key: number]: () => SpecialAction } = {
     },
     // Moving floors
     ...{
-        5: () => flatMoverAction(floorDefinition('W1', 1, 1, null, lowestNeighbourCeiling)),
+        5: () => flatMoverAction(floorDefinition('W1', 1, 1, null, lowestNeighbourCeilingInclusive)),
         18: () => flatMoverAction(floorDefinition('S1', 1, 1, null, nextNeighbourFloorUp)),
         19: () => flatMoverAction(floorDefinition('W1', -1, 1, null, highestNeighbourFloor)),
         23: () => flatMoverAction(floorDefinition('S1', -1, 1, null, lowestNeighbourFloor)),
-        24: () => flatMoverAction(floorDefinition('G1', 1, 1, null, lowestNeighbourCeiling)),
+        24: () => flatMoverAction(floorDefinition('G1', 1, 1, null, lowestNeighbourCeilingInclusive)),
         30: () => flatMoverAction(floorDefinition('W1', 1, 1, null, shortestLowerTexture(1))),
         36: () => flatMoverAction(floorDefinition('W1', -1, 4, null, offset(highestNeighbourFloor, 8))),
         37: () => flatMoverAction(floorDefinition('W1', -1, 1, effect([copyFloorFlat, copySectorType], numModel('zFloor')), lowestNeighbourFloor)),
         38: () => flatMoverAction(floorDefinition('W1', -1, 1, null, lowestNeighbourFloor)),
         45: () => flatMoverAction(floorDefinition('SR', -1, 1, null, highestNeighbourFloor)),
-        55: () => flatMoverAction(floorDefinition('S1', 1, 1, null, offset(lowestNeighbourCeiling, -8), true)),
-        56: () => flatMoverAction(floorDefinition('W1', 1, 1, null, offset(lowestNeighbourCeiling, -8), true)),
+        55: () => flatMoverAction(floorDefinition('S1', 1, 1, null, offset(lowestNeighbourCeilingInclusive, -8), true)),
+        56: () => flatMoverAction(floorDefinition('W1', 1, 1, null, offset(lowestNeighbourCeilingInclusive, -8), true)),
         58: () => flatMoverAction(floorDefinition('W1', 1, 1, null, offset(floorHeight, 24))),
         59: () => flatMoverAction(floorDefinition('W1', 1, 1, effect([copyFloorFlat, copySectorType], triggerModel), offset(floorHeight, 24))),
         60: () => flatMoverAction(floorDefinition('SR', -1, 1, null, lowestNeighbourFloor)),
-        64: () => flatMoverAction(floorDefinition('SR', 1, 1, null, lowestNeighbourCeiling)),
-        65: () => flatMoverAction(floorDefinition('SR', 1, 1, null, offset(lowestNeighbourCeiling, -8), true)),
+        64: () => flatMoverAction(floorDefinition('SR', 1, 1, null, lowestNeighbourCeilingInclusive)),
+        65: () => flatMoverAction(floorDefinition('SR', 1, 1, null, offset(lowestNeighbourCeilingInclusive, -8), true)),
         69: () => flatMoverAction(floorDefinition('SR', 1, 1, null, nextNeighbourFloorUp)),
         70: () => flatMoverAction(floorDefinition('SR', -1, 4, null, offset(highestNeighbourFloor, 8))),
         71: () => flatMoverAction(floorDefinition('S1', -1, 4, null, offset(highestNeighbourFloor, 8))),
         82: () => flatMoverAction(floorDefinition('WR', -1, 1, null, lowestNeighbourFloor)),
         83: () => flatMoverAction(floorDefinition('WR', -1, 1, null, highestNeighbourFloor)),
         84: () => flatMoverAction(floorDefinition('WR', -1, 1, effect([copyFloorFlat, copySectorType], numModel('zFloor')), lowestNeighbourFloor)),
-        91: () => flatMoverAction(floorDefinition('WR', 1, 1, null, lowestNeighbourCeiling)),
+        91: () => flatMoverAction(floorDefinition('WR', 1, 1, null, lowestNeighbourCeilingInclusive)),
         92: () => flatMoverAction(floorDefinition('WR', 1, 1, null, offset(floorHeight, 24))),
         93: () => flatMoverAction(floorDefinition('WR', 1, 1, effect([copyFloorFlat, copySectorType], triggerModel),  offset(floorHeight, 24))),
-        94: () => flatMoverAction(floorDefinition('WR', 1, 1, null, offset(lowestNeighbourCeiling, -8), true)),
+        94: () => flatMoverAction(floorDefinition('WR', 1, 1, null, offset(lowestNeighbourCeilingInclusive, -8), true)),
         95: () => flatMoverAction(floorDefinition('WR', 1, 0.5, effect([copyFloorFlat, zeroSectorType], triggerModel), nextNeighbourFloorUp)),
         96: () => flatMoverAction(floorDefinition('WR', 1, 1, null, shortestLowerTexture(1))),
         98: () => flatMoverAction(floorDefinition('WR', -1, 4, null, offset(highestNeighbourFloor, 8))),
-        101: () => flatMoverAction(floorDefinition('S1', 1, 1, null, lowestNeighbourCeiling)),
+        101: () => flatMoverAction(floorDefinition('S1', 1, 1, null, lowestNeighbourCeilingInclusive)),
         102: () => flatMoverAction(floorDefinition('S1', -1, 1, null, highestNeighbourFloor)),
         119: () => flatMoverAction(floorDefinition('W1', 1, 1, null, nextNeighbourFloorUp)),
         128: () => flatMoverAction(floorDefinition('WR', 1, 1, null, nextNeighbourFloorUp)),
@@ -362,7 +362,7 @@ export function triggerSpecial(mobj: MapObject, linedef: LineDef, trigger: Trigg
         const [lowTarget, hightTarget] = ([
             [lowestNeighbourFloor, floorHeight],
             [nextLowestNeighbourFloor, floorHeight],
-            [lowestNeighbourCeiling, floorHeight],
+            [lowestNeighbourCeilingInclusive, floorHeight],
             [lowestNeighbourFloor, highestNeighbourFloorInclusive],
         ] as TargetValueFunction[][])[(linedef.special & 0x0300) >> 8];
         const def = liftDefinition(
@@ -439,7 +439,7 @@ export function triggerSpecial(mobj: MapObject, linedef: LineDef, trigger: Trigg
                 highestNeighbourFloor,
                 lowestNeighbourFloor,
                 direction > 0 ? nextNeighbourFloorUp : nextNeighbourFloorDown,
-                lowestNeighbourCeiling,
+                lowestNeighbourCeilingInclusive,
                 ceilingHeight,
                 shortestLowerTexture(direction),
                 offset(floorHeight, direction * 24),
@@ -501,8 +501,10 @@ const nextNeighbourFloorUp = (map: MapRuntime, sector: Sector) =>
     reduceEmpty(map.data.sectorNeighbours(sector).filter(sec => sec.zFloor > sector.zFloor), (last, sec) => sec.zFloor < last.zFloor ? sec : last)?.zFloor ?? sector.zFloor;
 const nextNeighbourFloorDown = (map: MapRuntime, sector: Sector) =>
     reduceEmpty(map.data.sectorNeighbours(sector).filter(sec => sec.zFloor < sector.zFloor), (last, sec) => sec.zFloor > last.zFloor ? sec : last)?.zFloor ?? sector.zFloor;
-const lowestNeighbourCeiling = (map: MapRuntime, sector: Sector) =>
+const lowestNeighbourCeilingInclusive = (map: MapRuntime, sector: Sector) =>
     map.data.sectorNeighbours(sector).reduce((last, sec) => Math.min(last, sec.zCeil), sector.zCeil);
+const lowestNeighbourCeiling = (map: MapRuntime, sector: Sector) =>
+    map.data.sectorNeighbours(sector).reduce((last, sec) => Math.min(last, sec.zCeil), maxZ);
 const highestNeighbourCeiling = (map: MapRuntime, sector: Sector) =>
     map.data.sectorNeighbours(sector).reduce((last, sec) => Math.max(last, sec.zCeil), -maxZ);
 const shortestLowerTexture = (direction: -1 | 1) => (map: MapRuntime, sector: Sector) =>
@@ -743,8 +745,8 @@ const moveActions: { [key in BaseMoverState['type']]: MoverFunction<any> } = {
         }
     },
     'move-flat': (map, sector, state: FlatState) => {
-        let original = sector[state.prop];
         let ceilingGap = sector.zCeil - sector.zFloor;
+        let original = sector[state.prop];
         sector[state.prop] += state.direction * state.speed;
         playMoveSound(map, sector);
 
