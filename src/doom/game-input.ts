@@ -186,6 +186,7 @@ export class GameInput {
         // use stuff (switches, doors, etc)
         if (this.input.use && !this.handledUsePress) {
             this.handledUsePress = false;
+            let trigger = false;
 
             const ang = this.player.direction;
             vec.set(Math.cos(ang) * 64, Math.sin(ang) * 64, 0);
@@ -194,20 +195,22 @@ export class GameInput {
                 move: vec,
                 hitLine: hit => {
                     if (hit.line.special && hit.side === -1) {
-                        this.map.triggerSpecial(hit.line, this.player, 'S');
-                        return true; // continue trace even though we used a line (aaliens MAP24!)
-                    } else if (hit.line.left) {
+                        trigger = Boolean(this.map.triggerSpecial(hit.line, this.player, 'S')) || trigger;
+                    }
+                    if (hit.line.left) {
                         const front = (hit.side === -1 ? hit.line.right : hit.line.left).sector;
                         const back = (hit.side === -1 ? hit.line.left : hit.line.right).sector;
                         const gap = Math.min(front.zCeil, back.zCeil) - Math.max(front.zFloor, back.zFloor);
                         if (gap > 0) {
-                            return true; // allow trace to continue
+                            return true;
                         }
                     }
-                    this.map.game.playSound(SoundIndex.sfx_noway, this.player);
-                    return false; // always stop on the first line (unless above says we can continue)
+                    return false; // stop on the first solid line (or if there is not gap as checked above)
                 },
             });
+            if (!trigger) {
+                this.map.game.playSound(SoundIndex.sfx_noway, this.player);
+            }
         }
         this.handledUsePress = this.input.use;
     }
