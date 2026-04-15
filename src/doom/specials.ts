@@ -1213,7 +1213,7 @@ const teleportPreserveMovement = (() => {
 const lineWithTag = (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject) => boolean, angleOffset = -HALF_PI) => {
     const lines = mobj.map.linedefsByTag.get(linedef.tag);
     for (const ld of lines) {
-        if (ld === linedef) {
+        if (ld === linedef || !ld.left) {
             continue;
         }
         // rotate player and velocity based on angle between teleport lines
