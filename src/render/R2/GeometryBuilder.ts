@@ -202,19 +202,16 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
         return m => {
             const [rFloor, rCeil] = floorCeil(partition, ld.right);
             const [lFloor, lCeil] = floorCeil(partition, ld.left);
-            let floorMax = Math.max(lFloor, rFloor);
-            let ceilMin = Math.min(lCeil, rCeil);
-            let ceilMax = Math.max(lCeil, rCeil);
 
             // texture alignment info https://doomwiki.org/wiki/Texture_alignment
             // the code for aligning each wall type is inside each block
             if (upperIdx) {
                 const useLeft = lCeil > rCeil || (!upperLastLeft && lCeil === rCeil);
                 const side = useLeft ? ld.left : ld.right;
-                const top = ceilMax;
+                const top = Math.max(lCeil, rCeil);
                 const height = Math.abs(lCeil - rCeil);
                 const bottom = top - height;
-                const clipBottom = Math.max(floorMax, bottom);
+                const clipBottom = Math.max(useLeft ? lFloor : rFloor, bottom);
                 const unpegged = Boolean(ld.flags & 0x0008)
                 const yOffset = side.yOffset.initial + (unpegged ? bottom - clipBottom : -height);
                 updateSection(m, upperIdx, chooseTexture(ld, 'upper', useLeft), top, clipBottom, side.sector, side.xOffset.initial, yOffset, upperLastLeft !== useLeft);
@@ -223,8 +220,8 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
             if (lowerIdx) {
                 const useLeft = rFloor > lFloor || (lowerLastLeft && rFloor === lFloor);
                 const side = useLeft ? ld.left : ld.right;
-                const top = floorMax;
-                const clippedTop = Math.min(ceilMin, top);
+                const top = Math.max(lFloor, rFloor);
+                const clippedTop = Math.min(useLeft ? rCeil : lCeil, top);
                 const bottom = clippedTop - Math.abs(rFloor - lFloor);
                 const pegged = !Boolean(ld.flags & 0x0010);
                 const yOffset = side.yOffset.initial + (pegged ? 0 : (side.sector.skyHeight ?? side.sector.zCeil) - top) + (top - clippedTop);
@@ -254,11 +251,11 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
                     originalZCeil + side.yOffset.val :
                     // lower unpegged sticks to the ground
                     originalZFloor + pic.height + side.yOffset.val;
-                const clippedTop = Math.min(ceilMin, top);
+                const clippedTop = Math.min(Math.min(lCeil, rCeil), top);
                 const yOffset = top - clippedTop;
                 // double sided linedefs (generally for semi-transparent textures like gates/fences) do not repeat vertically
                 // so clip by pic height or top/floor gap
-                const bottom = clippedTop - Math.max(0, Math.min(pic.height - yOffset, clippedTop - floorMax));
+                const bottom = clippedTop - Math.max(0, Math.min(pic.height - yOffset, clippedTop - Math.max(rFloor, lFloor)));
                 updateSection(m, idx, textureName, clippedTop, bottom, side.sector, side.xOffset.initial, yOffset, false);
             }
             if (midLeftIdx) {
