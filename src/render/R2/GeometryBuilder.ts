@@ -138,9 +138,6 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
 
     const createLinedefGeometries = (ld: LineDef, width: number, position: Vertex, angle: number, skyHack = false) => {
         let builder = geoBuilder;
-        if (ld.special === 260 || ld.transparentWindowHack) {
-            builder = translucencyBuilder;
-        }
 
         // these values don't matter because they get reset by the linedef updaters before being rendered
         const top = 1;
@@ -154,6 +151,9 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
         }
 
         // two-sided so we create a top
+        if (ld.transparentWindowHack) {
+            builder = translucencyBuilder;
+        }
         if (!skyHack && (ld.right.upper || ld.left.upper || ld.transparentWindowHack)) {
             geos[0] = builder.addWallGeometry(width, height, position, top, angle, ld.right.sector.num);
             applyWallAttributes(ld, geos[0].geom);
@@ -163,7 +163,10 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
             geos[1] = builder.addWallGeometry(width, height, position, top, angle, ld.right.sector.num);
             applyWallAttributes(ld, geos[1].geom);
         }
-        // and middle(s)
+        // and middle(s) (NOTE: only middles support special 260 transparency)
+        if (ld.special === 260) {
+            builder = translucencyBuilder;
+        }
         if (ld.left.middle) {
             geos[2] = builder.addWallGeometry(width, height, position, top, angle + Math.PI, ld.left.sector.num);
             applyWallAttributes(ld, geos[2].geom);
