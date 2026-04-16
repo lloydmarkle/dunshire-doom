@@ -186,6 +186,10 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
         }
         map.events.emit('wall-texture', dest);
     }
+    // restore sector move actions and light animations (and switch toggles)
+    map.synchronizeSpecials();
+    map.actions.values().filter(e => typeof e !== 'function').forEach(e => map.actions.delete(e));
+    data.map.actions.forEach(e => map.actions.add(e));
 
     // restore mobjs (after restoring MAP so z-position is correct)
     let mobjs: MapObject[] = [];
@@ -242,12 +246,14 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
     map.brainTargets = brainTargets(map);
 
     // restore automap
-    let automapLines = (('lines' in data.map.automap) ? data.map.automap.lines : data.map.automap) ?? [];
+    let automapLines =
+        Array.isArray(data.map.automap) ? data.map.automap :
+        data.map.automap?.lines ? data.map.automap.lines : [];
     for (const n of automapLines) {
         map.automap.lines.add(n);
         map.events.emit('wall-texture', map.data.linedefs[n]);
     }
-    if ('lines' in data.map.automap) {
+    if (data.map.automap?.lines) {
         map.automap.marks = data.map.automap.marks;
         map.automap.viewPosition = data.map.automap.viewPosition;
         map.automap.zoom = data.map.automap.zoom;
@@ -255,11 +261,6 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
         map.game.settings.automapFollow.set(data.map.automap.settings.follow);
         map.game.settings.automapRotate.set(data.map.automap.settings.rotate);
     }
-
-    // restore sector move actions and light animations (and switch toggles)
-    map.synchronizeSpecials();
-    map.actions.values().filter(e => typeof e !== 'function').forEach(e => map.actions.delete(e));
-    data.map.actions.forEach(e => map.actions.add(e));
 
     // restore game time
     map.game.mapStats = data.game.mapStats ?? {};
@@ -321,10 +322,11 @@ export const captureInitialMapState = (map: MapRuntime) => {
             }
         }
 
+        const zeroScroll = { dx: 0, dy: 0 };
         for (let i = 0; i < linedefs.length; i++) {
             const ini = linedefs[i];
             const ld = map.data.linedefs[i];
-            ld.scrollSpeed = null;
+            ld.scrollSpeed = zeroScroll;
             if (ini.lower !== ld.right.lower || ini.middle !== ld.right.middle || ini.upper !== ld.right.upper || ini.special !== ld.special) {
                 ld.right.lower = ini.lower ?? ld.right.lower;
                 ld.right.middle = ini.middle ?? ld.right.middle;

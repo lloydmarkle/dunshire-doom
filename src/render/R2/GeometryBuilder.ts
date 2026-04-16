@@ -110,7 +110,7 @@ export function geometryBuilder() {
     return { addWallGeometry, addFlatGeometry, build };
 }
 
-const chooseTexture = (ld: LineDef, type: WallTextureType, useLeft = false) => {
+const chooseTexture = (ld: LineDef, type: WallTextureType, useFront = true) => {
     if (ld.transparentWindowHack) {
         return TransparentWindowTexture.TextureName;
     }
@@ -124,8 +124,8 @@ const chooseTexture = (ld: LineDef, type: WallTextureType, useLeft = false) => {
     // We're basically using a rule that:
     // 1) if the thing is in the sky, don't fallback and therefore show sky instead. See Sector 12 of DOOM2 MAP26
     // 2) if it's not sky, use the left texture if right doesn't exist and vice-versa. See the teleports all around DOOM2 MAP29.
-    return isSky ? (useLeft ? textureL : textureR) :
-        useLeft ? (textureL ?? textureR) : (textureR ?? textureL);
+    return isSky ? (useFront ? textureR : textureL) :
+        useFront ? (textureR ?? textureL) : (textureL ?? textureR);
 };
 
 function mapGeometryBuilder(textures: MapTextureAtlas) {
@@ -133,13 +133,8 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
     const skyBuilder = geometryBuilder();
     const translucencyBuilder = geometryBuilder();
 
-    const applyWallAttributes = (ld: LineDef, geo: BufferGeometry) => {
+    const applyWallAttributes = (ld: LineDef, geo: BufferGeometry) =>
         geo.setAttribute(inspectorAttributeName, int16BufferFrom([0, ld.num], geo.attributes.position.count));
-        for (let i = 0; i < geo.attributes.position.count; i++) {
-            geo.attributes.doomOffset.array[i * 2] = ld.scrollSpeed.dx;
-            geo.attributes.doomOffset.array[i * 2 + 1] = ld.scrollSpeed.dy;
-        }
-    };
 
     const createLinedefGeometries = (ld: LineDef, width: number, position: Vertex, angle: number, skyHack = false) => {
         let builder = geoBuilder;
@@ -194,10 +189,10 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
 
     // TODO: the number of parameters feels wild. This was added for transfer sectors but... can we do better?
     // Honestly, I don't love how linedef geometry is computed but I don't have great ideas to improve it at the moment.
-    type VerticalSegmentUpdater = (m: MapGeometryUpdater, idx: GeoInfo, textureName: string, top: number, height: number, sector: Sector, xOffset: number, yOffset: number, flipWall: boolean) => void;
+    type VerticalSegmentUpdater = (m: MapGeometryUpdater, idx: GeoInfo, faceFront: boolean, textureName: string, top: number, height: number, sector: Sector, xOffset: number, yOffset: number, flipWall: boolean) => void;
     const create2SidedLinedefUpdater = (ld: LineDef, partition: 'A' | 'B' | 'C', geos: ReturnType<typeof createLinedefGeometries>, updateSection: VerticalSegmentUpdater): MapUpdater => {
-        let upperLastLeft = false;
-        let lowerLastLeft = false;
+        let upperLastFront = true;
+        let lowerLastFront = true;
         const [upperIdx, lowerIdx, midLeftIdx, midRightIdx] = geos;
         return m => {
             const [rFloor, rCeil] = floorCeil(partition, ld.right);
@@ -206,27 +201,27 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
             // texture alignment info https://doomwiki.org/wiki/Texture_alignment
             // the code for aligning each wall type is inside each block
             if (upperIdx) {
-                const useLeft = lCeil > rCeil || (!upperLastLeft && lCeil === rCeil);
-                const side = useLeft ? ld.left : ld.right;
+                const useFront = lCeil < rCeil || (upperLastFront && lCeil === rCeil);
+                const side = useFront ? ld.right : ld.left;
                 const top = Math.max(lCeil, rCeil);
                 const height = Math.abs(lCeil - rCeil);
                 const bottom = top - height;
-                const clipBottom = Math.max(useLeft ? lFloor : rFloor, bottom);
+                const clipBottom = Math.max(useFront ? rFloor : lFloor, bottom);
                 const unpegged = Boolean(ld.flags & 0x0008)
                 const yOffset = side.yOffset.initial + (unpegged ? bottom - clipBottom : -height);
-                updateSection(m, upperIdx, chooseTexture(ld, 'upper', useLeft), top, clipBottom, side.sector, side.xOffset.initial, yOffset, upperLastLeft !== useLeft);
-                upperLastLeft = useLeft;
+                updateSection(m, upperIdx, useFront, chooseTexture(ld, 'upper', useFront), top, clipBottom, side.sector, side.xOffset.initial, yOffset, upperLastFront !== useFront);
+                upperLastFront = useFront;
             }
             if (lowerIdx) {
-                const useLeft = rFloor > lFloor || (lowerLastLeft && rFloor === lFloor);
-                const side = useLeft ? ld.left : ld.right;
+                const useFront = rFloor < lFloor || (lowerLastFront && rFloor === lFloor);
+                const side = useFront ? ld.right : ld.left;
                 const top = Math.max(lFloor, rFloor);
-                const clippedTop = Math.min(useLeft ? rCeil : lCeil, top);
+                const clippedTop = Math.min(useFront ? lCeil : rCeil, top);
                 const bottom = clippedTop - Math.abs(rFloor - lFloor);
                 const pegged = !Boolean(ld.flags & 0x0010);
                 const yOffset = side.yOffset.initial + (pegged ? 0 : (side.sector.skyHeight ?? side.sector.zCeil) - top) + (top - clippedTop);
-                updateSection(m, lowerIdx, chooseTexture(ld, 'lower', useLeft), clippedTop, bottom, side.sector, side.xOffset.initial, yOffset, lowerLastLeft !== useLeft);
-                lowerLastLeft = useLeft;
+                updateSection(m, lowerIdx, useFront, chooseTexture(ld, 'lower', useFront), clippedTop, bottom, side.sector, side.xOffset.initial, yOffset, lowerLastFront !== useFront);
+                lowerLastFront = useFront;
             }
 
             // A bunch of test cases for transfer sectors...
@@ -244,7 +239,8 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
             const originalZFloor = Math.max(ld.left.sector.zFloor, ld.right.sector.zFloor);
             const originalZCeil = Math.min(ld.left.sector.zCeil, ld.right.sector.zCeil);
             function updateMiddle(idx: GeoInfo, side: SideDef) {
-                const textureName = chooseTexture(ld, 'middle', side === ld.left);
+                const frontSide = side === ld.right;
+                const textureName = chooseTexture(ld, 'middle', frontSide);
                 const pic = textures.wallTexture(textureName)[1];
                 const pegTop = !Boolean(ld.flags & 0x0010);
                 const top = pegTop ?
@@ -256,7 +252,7 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
                 // double sided linedefs (generally for semi-transparent textures like gates/fences) do not repeat vertically
                 // so clip by pic height or top/floor gap
                 const bottom = clippedTop - Math.max(0, Math.min(pic.height - yOffset, clippedTop - Math.max(rFloor, lFloor)));
-                updateSection(m, idx, textureName, clippedTop, bottom, side.sector, side.xOffset.initial, yOffset, false);
+                updateSection(m, idx, frontSide, textureName, clippedTop, bottom, side.sector, side.xOffset.initial, yOffset, false);
             }
             if (midLeftIdx) {
                 updateMiddle(midLeftIdx, ld.left);
@@ -270,7 +266,7 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
     const transferLindefUpdater = (ld: LineDef, width: number, mid: Vertex, angle: number, skyHack: boolean): MapUpdater => {
         const updateWallGeometry =
             (partition: 'A' | 'B' | 'C'): VerticalSegmentUpdater =>
-            (m, idx, textureName, top, bottom, sector, xOffset, yOffset, flipWall) => {
+            (m, idx, face, textureName, top, bottom, sector, xOffset, yOffset, flipWall) => {
                 const control = sector.transfer?.right.sector;
                 let clipTop = top;
                 let clipBottom = bottom;
@@ -290,7 +286,7 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
                         sector = control ?? sector;
                         break;
                 }
-                m.updateWall(idx, textureName, width, clipTop, clipBottom, xOffset, yOffset);
+                m.updateWall(idx, ld, face, textureName, width, clipTop, clipBottom, xOffset, yOffset);
                 if (flipWall) {
                     m.flipWallFace(idx, sector.num);
                 } else {
@@ -309,9 +305,9 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
                 const textureName = chooseTexture(ld, 'middle');
                 const top = Math.max(ld.right.sector.zCeil, controlSec.zCeil);
                 const bottom = Math.min(ld.right.sector.zFloor, controlSec.zFloor);
-                updateWallGeometry('A')(m, partitionA, textureName, top, bottom, ld.right.sector, ld.right.xOffset.initial, ld.right.xOffset.initial, false);
-                updateWallGeometry('B')(m, partitionB, textureName, top, bottom, ld.right.sector, ld.right.xOffset.initial, ld.right.xOffset.initial, false);
-                updateWallGeometry('C')(m, partitionC, textureName, top, bottom, ld.right.sector, ld.right.xOffset.initial, ld.right.xOffset.initial, false);
+                updateWallGeometry('A')(m, partitionA, true, textureName, top, bottom, ld.right.sector, ld.right.xOffset.initial, ld.right.xOffset.initial, false);
+                updateWallGeometry('B')(m, partitionB, true, textureName, top, bottom, ld.right.sector, ld.right.xOffset.initial, ld.right.xOffset.initial, false);
+                updateWallGeometry('C')(m, partitionC, true, textureName, top, bottom, ld.right.sector, ld.right.xOffset.initial, ld.right.xOffset.initial, false);
             };
         }
 
@@ -368,11 +364,11 @@ function mapGeometryBuilder(textures: MapTextureAtlas) {
             const [idx] = createLinedefGeometries(ld, width, mid, angle);
             return m => {
                 const yOffset = ld.right.yOffset.initial + (ld.flags & 0x0010 ? ld.right.sector.zFloor - ld.right.sector.zCeil : 0);
-                m.updateWall(idx, chooseTexture(ld, 'middle'), width, ld.right.sector.zCeil, ld.right.sector.zFloor, ld.right.xOffset.initial, yOffset);
+                m.updateWall(idx, ld, true, chooseTexture(ld, 'middle'), width, ld.right.sector.zCeil, ld.right.sector.zFloor, ld.right.xOffset.initial, yOffset);
             };
         }
-        const update2SidedWall: VerticalSegmentUpdater = (m, idx, textureName, top, bottom, sector, xOffset, yOffset, flipWall) => {
-            m.updateWall(idx, textureName, width, top, bottom, xOffset, yOffset);
+        const update2SidedWall: VerticalSegmentUpdater = (m, idx, faceFront, textureName, top, bottom, sector, xOffset, yOffset, flipWall) => {
+            m.updateWall(idx, ld, faceFront, textureName, width, top, bottom, xOffset, yOffset);
             if (flipWall) {
                 m.flipWallFace(idx, sector.num);
             }
@@ -455,7 +451,7 @@ export function buildMapGeometry(textureAtlas: MapTextureAtlas, mapRuntime: MapR
         return {
             moveFlat: (idx, z) => pendingUpdates.push(m => m.moveFlat(idx, z)),
             applyFlatTexture: (idx, tx) => pendingUpdates.push(m => m.applyFlatTexture(idx, tx)),
-            updateWall: (idx, tx, w, t, b, ox, oy) => pendingUpdates.push(m => m.updateWall(idx, tx, w, t, b, ox, oy)),
+            updateWall: (idx, ld, face, tx, w, t, b, ox, oy) => pendingUpdates.push(m => m.updateWall(idx, ld, face, tx, w, t, b, ox, oy)),
             applyLightLevel: (idx, n) => pendingUpdates.push(m => m.applyLightLevel(idx, n)),
             flipWallFace: (idx, n) => pendingUpdates.push(m => m.flipWallFace(idx, n)),
         };
@@ -625,7 +621,8 @@ export function buildMapGeometry(textureAtlas: MapTextureAtlas, mapRuntime: MapR
 type MapGeometryUpdater = ReturnType<typeof mapGeometryUpdater>;
 type MapUpdater = (m: MapGeometryUpdater) => void;
 export function mapGeometryUpdater(textures: MapTextureAtlas) {
-    const updateWall = (info: GeoInfo, textureName: string, width: number, top: number, bottom: number, offsetX: number, offsetY: number) => {
+    // lots of parameters here...
+    const updateWall = (info: GeoInfo, ld: LineDef, frontFacing: boolean, textureName: string, width: number, top: number, bottom: number, offsetX: number, offsetY: number) => {
         const height = !textureName ? 0 : Math.max(0, top - bottom);
         bottom = top - height;
 
@@ -670,6 +667,15 @@ export function mapGeometryUpdater(textures: MapTextureAtlas) {
         attr.position.array[offset3 + 2] = attr.position.array[offset3 + 5] = top;
         attr.position.array[offset3 + 8] = attr.position.array[offset3 + 11] = bottom;
         attr.position.needsUpdate = true;
+
+        // wall scrolling
+        const xScroll = frontFacing ? ld.scrollSpeed.dx : 0;
+        const yScroll = frontFacing ? ld.scrollSpeed.dy : 0;
+        for (let i = info.vertexOffset * 2, end = (info.vertexOffset + info.vertexCount) * 2; i < end; i += 2) {
+            info.geom.attributes.doomOffset.array[i] = xScroll;
+            info.geom.attributes.doomOffset.array[i + 1] = yScroll;
+        }
+        info.geom.attributes.doomOffset.needsUpdate = true;
     };
 
     const flipWallFace = (info: GeoInfo, sectorNum: number) => {
