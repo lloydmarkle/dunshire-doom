@@ -38,46 +38,44 @@
     const { material, distanceMaterial, depthMaterial, uniforms } = mapMeshMaterials(ta, lighting);
     const tranMaterial = mapMeshMaterials(ta, lighting);
     const tranUniforms = tranMaterial.uniforms;
+    // Some good information on transparency on https://discourse.threejs.org/t/does-anyone-know-how-the-depth-pre-pass-option-of-babylonjs-is-implemented/20623/11
+    // Honestly, the solution below is far from perfect but it's cheap and gets us 80% of the way
     tranMaterial.material.transparent = true;
-    tranMaterial.material.opacity = 0.8;
-    tranMaterial.material.alphaTest = 0;
-    // based on https://discourse.threejs.org/t/does-anyone-know-how-the-depth-pre-pass-option-of-babylonjs-is-implemented/20623/11
-    tranMaterial.depthMaterial.colorWrite = false;
-    tranMaterial.depthMaterial.depthWrite = true;
-    tranMaterial.depthMaterial.transparent = true;
+    tranMaterial.material.opacity = 0.6;
+    tranMaterial.material.alphaTest = 0.05;
     const skyMaterial = new MeshBasicMaterial({ depthWrite: true, colorWrite: false });
     const interpolateMovement = settings.interpolateMovement;
 
     // set material properties
     function updateMaterialTexture(useTextures: boolean) {
-        tranMaterial.material.map =
-            material.map = useTextures ? ta.texture : null;
-        tranMaterial.material.needsUpdate =
-            material.needsUpdate = true;
+        material.map =
+            tranMaterial.material.map =useTextures ? ta.texture : null;
+        material.needsUpdate =
+            tranMaterial.material.needsUpdate = true;
     }
     $: updateMaterialTexture($useTextures);
 
     const updateFakeContrast = (fakeContrast: string) =>
-        $tranUniforms.doomFakeContrast.value =
         $uniforms.doomFakeContrast.value =
+        $tranUniforms.doomFakeContrast.value =
             fakeContrast === 'off' ? 0 :
             fakeContrast === 'classic' ? 1 :
             2;
     $: updateFakeContrast($fakeContrast);
 
     const updateTime = (tic: number) =>
-        $tranUniforms.tic.value = $uniforms.tic.value = tic;
+        $uniforms.tic.value = $tranUniforms.tic.value = tic;
     $: updateTime($interpolateMovement ? $tick : Math.floor($tick) + .9999999999999);
 
     const updateExtraLight = (extraLight: number) =>
-        $tranUniforms.doomExtraLight.value =
-        $uniforms.doomExtraLight.value = extraLight;
+        $uniforms.doomExtraLight.value =
+        $tranUniforms.doomExtraLight.value = extraLight;
     $: updateExtraLight($extraLight / 255);
 
     function updateInspectors(edit: typeof $editor) {
         // map objects have 'health' so ignore those
-        $tranUniforms.dInspect.value =
         $uniforms.dInspect.value =
+        $tranUniforms.dInspect.value =
         edit.selected && !('health' in edit.selected)
             ? [
                 'special' in edit.selected ? 0 : 1,
