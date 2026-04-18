@@ -72,29 +72,6 @@
     style:--st-bg-offsetx="{offsetX}px"
     style:--st-scale="{scale}, {yScale * scale}"
 >
-    {#if showExtendedHud}
-        <div
-            style:--stat-block-top={$hudStyle === 'bottom' ? "-.8rem" : "2rem"}
-            style:--stat-align={$hudStyle === 'bottom' ? "end" : "start"}
-            class="stat-block"
-        >
-            <span
-                style:--stat-block-flex-direction={$hudStyle === 'bottom' ? "column" : "column-reverse"}
-                class="stat-counters"
-            >
-                <span class="stat-time">{timeText}</span>
-                <span class="flex gap-2">
-                    K <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalKills}>{killCount}/{player.map.stats.totalKills}</span>
-                    I <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalItems}>{itemCount}/{player.map.stats.totalItems}</span>
-                    S <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalSecrets}>{secretCount}/{player.map.stats.totalSecrets}</span>
-                </span>
-            </span>
-            {#if $showAutomap}
-            <span class="map-name"><STText text={automapMapName} /></span>
-            {/if}
-        </div>
-    {/if}
-
     <div class="ammo">
         {#if $inventory.ammo[$weapon.ammoType]}
             <STNumber sprite='STTNUM' value={$inventory.ammo[$weapon.ammoType].amount} />
@@ -147,6 +124,29 @@
             <STNumber sprite='STYSNUM' value={$inventory.ammo.cells.max} />
         </span>
     </div>
+
+    {#if showExtendedHud}
+        <div
+            style:--stat-block-top={$hudStyle === 'bottom' ? "-.8rem" : "2rem"}
+            style:--stat-align={$hudStyle === 'bottom' ? "end" : "start"}
+            class="stat-block"
+        >
+            <span
+                style:--stat-block-flex-direction={$hudStyle === 'bottom' ? "column" : "column-reverse"}
+                class="stat-counters"
+            >
+                <span class="stat-time">{timeText}</span>
+                <span class="flex gap-2">
+                    K <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalKills}>{killCount}/{player.map.stats.totalKills}</span>
+                    I <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalItems}>{itemCount}/{player.map.stats.totalItems}</span>
+                    S <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalSecrets}>{secretCount}/{player.map.stats.totalSecrets}</span>
+                </span>
+            </span>
+            {#if $showAutomap}
+            <span class="map-name"><STText text={automapMapName} /></span>
+            {/if}
+        </div>
+    {/if}
 </div>
 
 <style>
@@ -166,6 +166,7 @@
     }
     .stat-counters {
         display: flex;
+        align-self: flex-start;
         flex-direction: var(--stat-block-flex-direction);
         color: #f60001;
     }
