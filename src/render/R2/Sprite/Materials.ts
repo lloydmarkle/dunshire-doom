@@ -105,7 +105,8 @@ export function createSpriteMaterial(sprites: SpriteSheet, lighting: MapLighting
 
     // scale based on texture size (vDim) and mirror (info.z)
     vec2 dim = vDim * float(tSpritesWidth);
-    transformed *= vec3(dim.x * float(info.z), dim.y, dim.y);
+    transformed *= vec3(dim.x, dim.y, dim.y);
+    vMapUv.x *= float(info.z);
 
     // and position based on texture size and offsets (info.xy)
     float invertZ = 1.0 - 2.0 * flagBit(texN.y, flag_invertZOffset);
