@@ -4,7 +4,7 @@ import { MFFlags, MapObjectIndex, SoundIndex, StateIndex } from "./doom-things-i
 import type { MapRuntime } from "./map-runtime";
 import { zeroVec, type LineDef, type Sector, type TraceParams, baseMoveTrace } from "./map-data";
 import { Matrix4, Vector3 } from "three";
-import { HALF_PI, type MessageId } from "../doom";
+import { HALF_PI, ToDegrees, type MessageId } from "../doom";
 
 // why functions? To get around lexical scoping rules. I could also use function instead of arrows
 // or maybe remove the whole "definition" idea.
@@ -268,27 +268,27 @@ const doomSpecials: { [key: number]: () => SpecialAction } = {
     },
     // Teleports
     ...{
-        39: () => applyTeleportAction(createTeleportDefinition('W1', teleportReorientMove, teleportSoundAndFog, teleportThingInSectorTarget)),
-        97: () => applyTeleportAction(createTeleportDefinition('WR', teleportReorientMove, teleportSoundAndFog, teleportThingInSectorTarget)),
-        126: () => applyTeleportAction(createTeleportDefinition('WR', teleportReorientMove, teleportSoundAndFog, teleportThingInSectorTarget)),
-        125: () => applyTeleportAction(createTeleportDefinition('W1', teleportReorientMove, teleportSoundAndFog, teleportThingInSectorTarget)),
+        39: () => applyTeleportAction(createTeleportDefinition('W1', thingTeleport(teleportMove({ reorient: true, keepZ: false }), teleportSoundAndFog))),
+        97: () => applyTeleportAction(createTeleportDefinition('WR', thingTeleport(teleportMove({ reorient: true, keepZ: false }), teleportSoundAndFog))),
+        126: () => applyTeleportAction(createTeleportDefinition('WR', thingTeleport(teleportMove({ reorient: true, keepZ: false }), teleportSoundAndFog))),
+        125: () => applyTeleportAction(createTeleportDefinition('W1', thingTeleport(teleportMove({ reorient: true, keepZ: false }), teleportSoundAndFog))),
         // extended
-        174: () => applyTeleportAction(createTeleportDefinition('S1', teleportReorientMove, teleportSoundAndFog, teleportThingInSectorTarget)),
-        195: () => applyTeleportAction(createTeleportDefinition('SR', teleportReorientMove, teleportSoundAndFog, teleportThingInSectorTarget)),
-        207: () => applyTeleportAction(createTeleportDefinition('W1', teleportPreserveMove, noSpecialEffects, teleportThingInSectorTarget)),
-        208: () => applyTeleportAction(createTeleportDefinition('WR', teleportPreserveMove, noSpecialEffects, teleportThingInSectorTarget)),
-        209: () => applyTeleportAction(createTeleportDefinition('S1', teleportPreserveMove, noSpecialEffects, teleportThingInSectorTarget)),
-        210: () => applyTeleportAction(createTeleportDefinition('SR', teleportPreserveMove, noSpecialEffects, teleportThingInSectorTarget)),
-        243: () => applyTeleportAction(createTeleportDefinition('W1', teleportPreserveMove, noSpecialEffects, lineWithTag)),
-        244: () => applyTeleportAction(createTeleportDefinition('WR', teleportPreserveMove, noSpecialEffects, lineWithTag)),
-        262: () => applyTeleportAction(createTeleportDefinition('W1', teleportPreserveMove, noSpecialEffects, lineWithTagReversed)),
-        263: () => applyTeleportAction(createTeleportDefinition('WR', teleportPreserveMove, noSpecialEffects, lineWithTagReversed)),
-        264: () => applyTeleportAction(createTeleportDefinition('W1', teleportPreserveMove, noSpecialEffects, lineWithTagReversed)),
-        265: () => applyTeleportAction(createTeleportDefinition('WR', teleportPreserveMove, noSpecialEffects, lineWithTagReversed)),
-        266: () => applyTeleportAction(createTeleportDefinition('W1', teleportPreserveMove, noSpecialEffects, lineWithTag)),
-        267: () => applyTeleportAction(createTeleportDefinition('WR', teleportPreserveMove, noSpecialEffects, lineWithTag)),
-        268: () => applyTeleportAction(createTeleportDefinition('W1', teleportReorientMove, noSpecialEffects, teleportThingInSectorTarget)),
-        269: () => applyTeleportAction(createTeleportDefinition('WR', teleportReorientMove, noSpecialEffects, teleportThingInSectorTarget)),
+        174: () => applyTeleportAction(createTeleportDefinition('S1', thingTeleport(teleportMove({ reorient: true, keepZ: false }), teleportSoundAndFog))),
+        195: () => applyTeleportAction(createTeleportDefinition('SR', thingTeleport(teleportMove({ reorient: true, keepZ: false }), teleportSoundAndFog))),
+        207: () => applyTeleportAction(createTeleportDefinition('W1', thingTeleport(teleportMove({ reorient: false, keepZ: true }), noSpecialEffects))),
+        208: () => applyTeleportAction(createTeleportDefinition('WR', thingTeleport(teleportMove({ reorient: false, keepZ: true }), noSpecialEffects))),
+        209: () => applyTeleportAction(createTeleportDefinition('S1', thingTeleport(teleportMove({ reorient: false, keepZ: true }), noSpecialEffects))),
+        210: () => applyTeleportAction(createTeleportDefinition('SR', thingTeleport(teleportMove({ reorient: false, keepZ: true }), noSpecialEffects))),
+        243: () => applyTeleportAction(createTeleportDefinition('W1', lineTeleport(-HALF_PI))),
+        244: () => applyTeleportAction(createTeleportDefinition('WR', lineTeleport(-HALF_PI))),
+        262: () => applyTeleportAction(createTeleportDefinition('W1', lineTeleport(HALF_PI))),
+        263: () => applyTeleportAction(createTeleportDefinition('WR', lineTeleport(HALF_PI))),
+        264: () => applyTeleportAction(createTeleportDefinition('W1', lineTeleport(HALF_PI))),
+        265: () => applyTeleportAction(createTeleportDefinition('WR', lineTeleport(HALF_PI))),
+        266: () => applyTeleportAction(createTeleportDefinition('W1', lineTeleport(-HALF_PI))),
+        267: () => applyTeleportAction(createTeleportDefinition('WR', lineTeleport(-HALF_PI))),
+        268: () => applyTeleportAction(createTeleportDefinition('W1', thingTeleport(teleportMove({ reorient: true, keepZ: true }), noSpecialEffects))),
+        269: () => applyTeleportAction(createTeleportDefinition('WR', thingTeleport(teleportMove({ reorient: true, keepZ: true }), noSpecialEffects))),
     },
     // Stair builders (rising stairs)
     ...{
@@ -1148,34 +1148,85 @@ export const sectorLightAnimations: { [key: number]: (map: MapRuntime, sector: S
 // Note: we use applyPositionChanged() for updating mobj position so that if
 // others trying to teleport to the same spot, in the same tic, are blocked
 const playerTeleportTypes = [39, 97, 174, 195, 207, 208, 209, 210, 243, 244, 262, 263];
-const createTeleportDefinition = (trigger: string, translateFn: typeof teleportReorientMove, specialEffects: typeof teleportSoundAndFog, targetFn: typeof teleportThingInSectorTarget) => ({
-    translateFn,
-    specialEffects,
-    targetFn,
+const createTeleportDefinition = (trigger: string, fn: ReturnType<typeof thingTeleport>) => ({
+    teleport: fn,
     trigger: trigger[0] as TriggerType,
     repeatable: (trigger[1] === 'R'),
     monsterTrigger: true,
 });
 
-export const teleportReorientMove = (mobj: MapObject, dest: MapObject, ld?: LineDef) => {
-    mobj.velocity.set(0, 0, 0);
-    mobj.direction = dest.direction;
-    mobj.teleport(dest.position.x, dest.position.y, dest.sector.zFloor);
+const thingTeleport =
+    (translateFn: ReturnType<typeof teleportMove>, specialEffects: typeof teleportSoundAndFog) =>
+    (mobj: MapObject, linedef: LineDef) => {
+        for (const tp of mobj.map.teleportMobjs) {
+            if (tp.sector.tag !== linedef.tag) {
+                continue;
+            }
+            // monsters cannot teleport if a hittable mobj is blocking teleport landing
+            if (mobj.isMonster && isMonsterMoveBlocked(mobj, tp.position)) {
+                continue;
+            }
+            // teleport success so apply fog in old and new locations
+            specialEffects(mobj, tp);
+            // move mobj
+            translateFn(mobj, tp, linedef);
+            telefragTargets(mobj);
+            return true;
+        }
+        return false;
+    };
 
-    if (mobj.type === MapObjectIndex.MT_PLAYER) {
-        // freeze player after teleporting
-        mobj.reactiontime = 18;
-    }
-}
-const teleportPreserveMove = (mobj: MapObject, dest: MapObject, ld?: LineDef) => {
-    teleportPreserveMovement(mobj, ld, Math.cos(dest.direction), Math.sin(dest.direction));
-    mobj.teleport(dest.position.x, dest.position.y, dest.position.z);
+const lineTeleport =
+    (angleOffset: number) => {
+        const target = new Vector3();
+        return (mobj: MapObject, linedef: LineDef) => {
+            const lines = mobj.map.linedefsByTag.get(linedef.tag) ?? [];
+            for (const ld of lines) {
+                if (ld === linedef || !ld.left) {
+                    continue;
+                }
 
-    if (mobj.type === MapObjectIndex.MT_PLAYER) {
-        // freeze player after teleporting
-        mobj.reactiontime = 18;
-    }
-}
+                // position player on exit line based on relative position on entry line
+                const frac = 1 - ((linedef.dx < 0.000001 && linedef.dx > -0.000001)
+                    ? (mobj.position.y - linedef.y) / linedef.dy
+                    : (mobj.position.x - linedef.x) / linedef.dx);
+                target.set(
+                    ld.x + ld.dx * frac,
+                    ld.y + ld.dy * frac,
+                    (ld.left?.sector?.zFloor ?? ld.right.sector.zFloor) + (mobj.position.z - linedef.right.sector.zFloor),
+                )
+                if (mobj.isMonster && isMonsterMoveBlocked(mobj, target)) {
+                    continue;
+                }
+
+                // rotate player and velocity based on angle between teleport lines
+                preserveOrientation(mobj, linedef, ld.dx, ld.dy, angleOffset);
+                mobj.teleport(target.x, target.y, target.z);
+                return true;
+            }
+            return false;
+        };
+    };
+
+const teleportMove =
+    (params: { keepZ: boolean, reorient: boolean }) =>
+    (mobj: MapObject, dest: MapObject, ld?: LineDef) => {
+        if (params.reorient) {
+            mobj.velocity.set(0, 0, 0);
+            mobj.direction = dest.direction;
+        } else {
+            preserveOrientation(mobj, ld, Math.cos(dest.direction), Math.sin(dest.direction), 0);
+        }
+
+        mobj.teleport(dest.position.x, dest.position.y,
+            params.keepZ ? Math.max(dest.zFloor + (mobj.position.z - mobj.sector.zFloor), dest.position.z) : dest.position.z);
+
+        if (mobj.type === MapObjectIndex.MT_PLAYER) {
+            // freeze player after teleporting
+            mobj.reactiontime = 18;
+        }
+    };
+export const teleportReorientMove = teleportMove({ keepZ: false, reorient: true });
 
 const teleportSoundAndFog = (mobj: MapObject, dest: MapObject) => {
     const map = mobj.map;
@@ -1188,19 +1239,11 @@ const teleportSoundAndFog = (mobj: MapObject, dest: MapObject) => {
 }
 const noSpecialEffects = (mobj: MapObject, dest: MapObject) => {};
 
-const teleportThingInSectorTarget = (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject) => boolean) => {
-    for (const tp of mobj.map.teleportMobjs) {
-        if (tp.sector.tag === linedef.tag && applyFn(tp)) {
-            break; // done!
-        }
-    }
-}
-
-const teleportPreserveMovement = (() => {
+const preserveOrientation = (() => {
     const v1 = new Vector3();
     const v2 = new Vector3();
     const mat = new Matrix4();
-    return (mobj: MapObject, linedef: LineDef, dx: number, dy: number, angleOffset = 0) => {
+    return (mobj: MapObject, linedef: LineDef, dx: number, dy: number, angleOffset: number) => {
         // rotate player and velocity based on angle between teleport lines
         v1.set(-linedef.dy, linedef.dx, 0);
         v2.set(dx, dy, 0);
@@ -1209,30 +1252,6 @@ const teleportPreserveMovement = (() => {
         mobj.velocity.applyMatrix4(mat.makeRotationZ(angleDelta))
     }
 })();
-
-const lineWithTag = (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject) => boolean, angleOffset = -HALF_PI) => {
-    const lines = mobj.map.linedefsByTag.get(linedef.tag);
-    for (const ld of lines) {
-        if (ld === linedef || !ld.left) {
-            continue;
-        }
-        // rotate player and velocity based on angle between teleport lines
-        teleportPreserveMovement(mobj, linedef, ld.dx, ld.dy, angleOffset);
-        // position player on exit line based on relative position on entry line
-        const frac = 1 - ((linedef.dx < 0.000001 && linedef.dx > -0.000001)
-            ? (mobj.position.y - linedef.y) / linedef.dy
-            : (mobj.position.x - linedef.x) / linedef.dx);
-        mobj.teleport(
-            ld.x + ld.dx * frac,
-            ld.y + ld.dy * frac,
-            (ld.left?.sector?.zFloor ?? ld.right.sector.zFloor) + (mobj.position.z - linedef.right.sector.zFloor),
-        );
-        return true;
-    }
-    return false;
-}
-const lineWithTagReversed = (mobj: MapObject, linedef: LineDef, applyFn: (tp: MapObject) => boolean) =>
-    lineWithTag(mobj, linedef, applyFn, HALF_PI);
 
 export const telefragTargets = (() => {
     let self: MapObject;
@@ -1283,38 +1302,18 @@ export const isMonsterMoveBlocked = (() => {
 const applyTeleportAction =
         (def: ReturnType<typeof createTeleportDefinition>) =>
         (mobj: MapObject, linedef: LineDef, trigger: TriggerType, side: -1 | 1): SpecialDefinition | undefined => {
-    if (side === 1) {
-        // don't triggering teleports when leaving the teleport space
-        return;
-    }
-    if (def.trigger !== trigger) {
-        return;
-    }
-    if (mobj.isMonster && !def.monsterTrigger) {
-        return;
-    }
-    const movePlayer = playerTeleportTypes.includes(linedef.special);
-    if (mobj.type === MapObjectIndex.MT_PLAYER && !movePlayer) {
+    const skipTeleport = false
+        // don't trigger teleports when leaving the teleport space
+        || (side === 1)
+        || (def.trigger !== trigger)
+        || (mobj.isMonster && !def.monsterTrigger)
+        || (mobj.type === MapObjectIndex.MT_PLAYER && !playerTeleportTypes.includes(linedef.special));
+    if (skipTeleport) {
         return;
     }
 
-    let triggered = false;
-    def.targetFn(mobj, linedef, tp => {
-        // monsters cannot teleport if a hittable mobj is blocking teleport landing
-        if (mobj.isMonster && isMonsterMoveBlocked(mobj, tp.position)) {
-            return false;
-        }
-        // teleport success so apply fog in old and new locations
-        def.specialEffects(mobj, tp);
-        // move mobj
-        def.translateFn(mobj, tp, linedef);
-        telefragTargets(mobj);
-
-        triggered = true;
-        return true;
-    });
-
-    if (triggered && !def.repeatable) {
+    const triggered = def.teleport(mobj, linedef)
+    if (!def.repeatable && triggered) {
         linedef.special = 0;
     }
     return triggered ? def : undefined;

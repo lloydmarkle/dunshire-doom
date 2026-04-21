@@ -87,7 +87,7 @@ const bodyMover: Mover = (() => {
                     (start.z - back.zFloor <= maxStepSize);
 
                 if (newCeilingFloorGapOk && transitionGapOk && floorChangeOk && dropOffOk) {
-                    if (hit.line.special && (self.type === MapObjectIndex.MT_PLAYER || self.isMonster)) {
+                    if (hit.line.special) {
                         const startSide = Math.sign(signedLineDistance(hit.line, start));
                         const endSide = Math.sign(signedLineDistance(hit.line, vec));
                         if (startSide !== endSide) {
@@ -119,6 +119,10 @@ const bodyMover: Mover = (() => {
             self.hitFlat(hit.point.z);
             if (self.info.flags & MFFlags.MF_SKULLFLY) {
                 blocker = hit;
+            } else if (hit.sector.zCeil - hit.sector.zFloor < self.info.height) {
+                // stop move if we're being crushed
+                move.set(0, 0, 0);
+                return false;
             }
             return !blocker;
         }
