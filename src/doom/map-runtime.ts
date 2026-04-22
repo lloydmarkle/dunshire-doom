@@ -79,6 +79,7 @@ export class MapRuntime {
         totalItems: 0,
         totalKills: 0,
         totalSecrets: 0,
+        aliveMonsters: 0,
         elapsedTime: 0,
     };
 
@@ -136,6 +137,7 @@ export class MapRuntime {
                 this.initialThingSpawn(thing);
             }
 
+            this.stats.aliveMonsters = this.stats.totalKills;
             // some maps (plutonia MAP28 or many community maps) have multiple player 1 starts for "voodoo dolls" so make sure to findLast()
             playerThing = this.players[this.players.length - 1];
             // destroy old mobj because we will replace it with PlayerMobj below

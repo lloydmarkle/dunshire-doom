@@ -550,6 +550,9 @@ export class MapObject {
             this.info.height = this.spec.mo.height;
             this.info.radius = this.spec.mo.radius;
         }
+        if (this.info.flags & MFFlags.MF_COUNTKILL) {
+            this.map.stats.aliveMonsters += 1;
+        }
     }
 
     // kind of like P_DamageMobj
@@ -654,6 +657,8 @@ export class MapObject {
         }
 
         if (this.info.flags & MFFlags.MF_COUNTKILL) {
+            this.map.stats.aliveMonsters -= 1;
+
             const player =
                 source instanceof PlayerMapObject ? source :
                 this.map.game.mode === 'solo' ? this.map.player : null;

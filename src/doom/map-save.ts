@@ -270,6 +270,8 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
     if (data.game.rngIndex > -1) {
         (map.game.rng as any)._index = data.game.rngIndex;
     }
+    map.stats.totalKills = mobjs.filter(e => e.info.flags & MFFlags.MF_COUNTKILL).length;
+    map.stats.aliveMonsters = mobjs.filter(e => !e.isDead && e.info.flags & MFFlags.MF_COUNTKILL).length;
 
     // set cheats settings based on player flags
     map.game.settings.invincibility.set(Boolean(map.player.info.flags & MFFlags.NO_DAMAGE));

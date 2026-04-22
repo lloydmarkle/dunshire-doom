@@ -53,7 +53,7 @@
     let secretCount = 0;
     const tickN = player.map.game.time.tickN;
     $: if (showExtendedHud && $tickN) {
-        killCount = player.stats.kills;
+        killCount = player.map.stats.totalKills - player.map.stats.aliveMonsters;
         itemCount = player.stats.items;
         secretCount = player.stats.secrets;
     }
@@ -138,8 +138,8 @@
                 <span class="stat-time">{timeText}</span>
                 <span class="flex gap-2">
                     K <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalKills}>{killCount}/{player.map.stats.totalKills}</span>
-                    I <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalItems}>{itemCount}/{player.map.stats.totalItems}</span>
-                    S <span class="stat-counter" class:stat-complete={killCount === player.map.stats.totalSecrets}>{secretCount}/{player.map.stats.totalSecrets}</span>
+                    I <span class="stat-counter" class:stat-complete={itemCount === player.map.stats.totalItems}>{itemCount}/{player.map.stats.totalItems}</span>
+                    S <span class="stat-counter" class:stat-complete={secretCount === player.map.stats.totalSecrets}>{secretCount}/{player.map.stats.totalSecrets}</span>
                 </span>
             </span>
             {#if $showAutomap}
