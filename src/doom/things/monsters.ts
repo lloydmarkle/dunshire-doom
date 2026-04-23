@@ -1000,14 +1000,13 @@ function findMoveBlocker(mobj: MapObject, move: Vector3, specialLines?: LineTrac
 function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines?: LineTraceHit[]) {
     // only check centre of object movement for special triggers (not edges like players do)
     _centreMoveEnd.copy(mobj.position).add(move);
-    // NOTE: shrink the radius a bit to help the Barrons in E1M8 (also the pinkies at the start get stuck on steps)
-    const moveRadius = mobj.isMonster ? mobj.info.radius - 1 : mobj.info.radius;
+    const minRadius = 0.0001;
     // compute highest and lowest floor we are touching because monsters cannot climb narrow steps
     // (players and floating monsters can though)
-    const maxFloorChangeOK = (mobj.info.flags & MFFlags.MF_FLOAT) || maxFloorChange(mobj, move, moveRadius) <= maxStepSize;
+    const maxFloorChangeOK = (mobj.info.flags & MFFlags.MF_FLOAT) || maxFloorChange(mobj, move, mobj.info.radius) <= maxStepSize;
 
-    if (moveRadius < 0) {
-        // a negative radius means we're dealing with a ghost monster! We handle those collisions differently
+    if (mobj.info.radius <= minRadius) {
+        // a near 0 radius means we're dealing with a ghost monster! We handle those collisions differently
         // See also https://doomwiki.org/wiki/Ghost_monster or https://classicdoom.com/ghostfaq.htm
         const newSector = mobj.map.data.findSector(_centreMoveEnd.x, _centreMoveEnd.y);
         if (newSector.zFloor - mobj.sector.zFloor > maxStepSize || newSector.zCeil < mobj.sector.zFloor) {
@@ -1023,26 +1022,26 @@ function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines
                 if (move.dot(_nVec) >= 0) {
                     continue;
                 }
-                const point = sweepAABBAABB(mobj.position, moveRadius, move, hit.mobj.position, hit.mobj.info.radius);
+                const point = sweepAABBAABB(mobj.position, mobj.info.radius, move, hit.mobj.position, hit.mobj.info.radius);
                 if (!point) {
                     continue;
                 }
             } else {
                 // classic doom movement allowed the monster to move if the endpoint is okay so that's what we check
-                const point = sweepAABBAABB(_centreMoveEnd, moveRadius, zeroVec, hit.mobj.position, hit.mobj.info.radius);
+                const point = sweepAABBAABB(_centreMoveEnd, mobj.info.radius, zeroVec, hit.mobj.position, hit.mobj.info.radius);
                 if (!point) {
                     continue;
                 }
             }
         } else if ('line' in hit) {
-            if (moveRadius < 0) {
+            if (mobj.info.radius <= minRadius) {
                 continue; // ghost monster line checks are handled separately
             }
             _nVec.set(hit.seg.dy, -hit.seg.dx, 0);
             if (move.dot(_nVec) >= 0) {
                 continue;
             }
-            const point = sweepAABBLine(mobj.position, moveRadius, move, hit.seg);
+            const point = sweepAABBLine(mobj.position, mobj.info.radius, move, hit.seg);
             if (!point) {
                 continue;
             }

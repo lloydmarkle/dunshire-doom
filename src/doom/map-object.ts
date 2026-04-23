@@ -276,14 +276,11 @@ const updateBlockMapPosition = (() => {
 
     const updateBlockmap = (mo: MapObject) => {
         const blockMap = mo.map.data.blockMap;
-        // Use a slightly smaller radius for monsters (see reasoning as note in monsters.ts findMoveBlocker())
-        // TODO: I'd like to find a more elegant solution to this but nothing is coming to mind
-        const radius = mo.isMonster ? mo.info.radius - 1 : mo.info.radius;
 
         const rOld = mo.blockArea;
         const rNew = blockMap.blockRegion(
-            mo.position.x - radius, mo.position.y - radius,
-            mo.position.x + radius, mo.position.y + radius,
+            mo.position.x - mo.info.radius, mo.position.y - mo.info.radius,
+            mo.position.x + mo.info.radius, mo.position.y + mo.info.radius,
         );
 
         // I wrote this is a much more complex way to figure out the diff of rOld and rNew and only
@@ -292,7 +289,7 @@ const updateBlockMapPosition = (() => {
         // a callback but it didn't seem to make a difference. JS runtimes are so fast.
         blockMap.regionTracer(rOld, block => block.mobjs.delete(mo));
         blockMap.regionTracer(rNew, block => {
-            touchSectors(mo, radius, block);
+            touchSectors(mo, mo.info.radius, block);
             block.mobjs.add(mo);
         });
 

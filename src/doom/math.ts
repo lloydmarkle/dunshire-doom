@@ -285,7 +285,7 @@ export function sweepAABBLine(position: Vertex, radius: number, velocity: Vertex
         hitTime = Math.max((lineMinX - boxMaxX) / velocity.x, hitTime);
         outTime = Math.min((lineMaxX - boxMinX) / velocity.x, outTime);
     } else {
-        if (lineMinX > boxMaxX || lineMaxX < boxMinX) { return null; }
+        if (lineMinX >= boxMaxX || lineMaxX <= boxMinX) { return null; }
     }
 
     // Y axis overlap
@@ -300,7 +300,7 @@ export function sweepAABBLine(position: Vertex, radius: number, velocity: Vertex
         hitTime = Math.max((lineMinY - boxMaxY) / velocity.y, hitTime);
         outTime = Math.min((lineMaxY - boxMinY) / velocity.y, outTime);
     } else {
-        if (lineMinY > boxMaxY || lineMaxY < boxMinY) { return null; }
+        if (lineMinY >= boxMaxY || lineMaxY <= boxMinY) { return null; }
     }
 
     if (hitTime > outTime) {
