@@ -781,11 +781,13 @@ const anyMonstersOfSameTypeAlive = (mobj: MapObject) =>
 export const monsterAiActions = { ...monsterMoveActions, ...monsterAttackActions };
 const allActions = { ...monsterActions, ...monsterAiActions, ...doom2BossActions, ...archvileActions };
 
+// due to floating point, we get very time numbers (9e-16 or something) but we want 0 to get pure directions
+const zeroSmallNumbers = (n: number) => Math.abs(n) < 0.0001 ? 0 : n;
 // We get a 30-40% improvement in findPlayerTarget from this lookup table
 const _directionTable = Object.fromEntries([
-    MoveDirection.North, MoveDirection.NorthEast, MoveDirection.East, MoveDirection.SouthEast,
-    MoveDirection.South, MoveDirection.SouthWest, MoveDirection.West, MoveDirection.NorthWest,
-].map(d => [d, new Vector3(Math.cos(d), Math.sin(d), 0)]));
+        MoveDirection.North, MoveDirection.NorthEast, MoveDirection.East, MoveDirection.SouthEast,
+        MoveDirection.South, MoveDirection.SouthWest, MoveDirection.West, MoveDirection.NorthWest,
+].map(d => [d, new Vector3(zeroSmallNumbers(Math.cos(d)), zeroSmallNumbers(Math.sin(d)), 0)]));
 const _findPlayerVec1 = new Vector3();
 const _findPlayerVec2 = new Vector3();
 function findPlayerTarget(mobj: MapObject, allAround = false) {
@@ -925,7 +927,7 @@ function canMove(mobj: MapObject, dir: number, specialLines?: LineTraceHit[]) {
     _moveVec.copy(_directionTable[dir]).multiplyScalar(mobj.info.speed);
     const blocker = precomputedFindMoveBlocker(mobj, _moveVec, specialLines);
     // if we can float and we're blocked by a two-sided line then float!
-    if (blocker && 'line' in blocker && blocker.line.left && mobj.info.flags & MFFlags.MF_FLOAT) {
+    if (blocker && 'line' in blocker && blocker.line.left && (mobj.info.flags & MFFlags.MF_FLOAT)) {
         const dz = blocker.line.left.sector.zFloor - mobj.position.z;
         // float if the z-delta is reasonably far from the floor we're aiming for
         if (Math.abs(dz) > 0.0001) {
@@ -1002,7 +1004,7 @@ function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines
     _centreMoveEnd.copy(mobj.position).add(move);
     const minRadius = 0.0001;
     // compute highest and lowest floor we are touching because monsters cannot climb narrow steps
-    // (players and floating monsters can though)
+    // (skip this check for floating monsters)
     const maxFloorChangeOK = (mobj.info.flags & MFFlags.MF_FLOAT) || maxFloorChange(mobj, move, mobj.info.radius) <= maxStepSize;
 
     if (mobj.info.radius <= minRadius) {
@@ -1049,11 +1051,10 @@ function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines
             if (!hit.line.left) {
                 return hit;
             }
-
             const blocking = Boolean(hit.line.flags & (0x0002 | 0x0001)); // blocks monsters or players and monsters
             if (blocking) {
                 if (mobj.spawnSkipLines.has(hit.line)) {
-                    continue;
+                    continue; // allow this collision because we spawned or teleported on top of it
                 }
                 return hit;
             }
@@ -1061,13 +1062,14 @@ function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines
             const front = hit.side <= 0 ? hit.line.right.sector : hit.line.left.sector;
             const back = hit.side <= 0 ? hit.line.left.sector : hit.line.right.sector;
             const stepUpOK =
-                (back.zFloor < front.zFloor) // not a step up
+                (mobj.info.flags & MFFlags.MF_FLOAT) // floating monsters can always step up
+                || (back.zFloor < front.zFloor) // not a step up
                 || (back.zFloor - mobj.position.z <= maxStepSize && maxFloorChangeOK);
             const transitionGapOk = (back.zCeil - mobj.position.z >= mobj.info.height);
             const newCeilingFloorGapOk = (back.zCeil - back.zFloor >= mobj.info.height);
             const stepDownOK =
-                (back.zFloor > front.zFloor) // not a step down
-                || (mobj.info.flags & (MFFlags.MF_DROPOFF | MFFlags.MF_FLOAT))
+                (mobj.info.flags & (MFFlags.MF_DROPOFF | MFFlags.MF_FLOAT))
+                || (back.zFloor > front.zFloor) // not a step down
                 || (mobj.position.z - back.zFloor <= maxStepSize);
 
             if (!newCeilingFloorGapOk && doorTypes.includes(hit.line.special)) {
@@ -1076,7 +1078,7 @@ function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines
                 specialLines?.push(hit);
             }
 
-            if (!blocking && newCeilingFloorGapOk && transitionGapOk && stepUpOK && stepDownOK) {
+            if (newCeilingFloorGapOk && transitionGapOk && stepUpOK && stepDownOK) {
                 if (specialLines && hit.line.special) {
                     const startSide = Math.sign(signedLineDistance(hit.line, mobj.position));
                     const endSide = Math.sign(signedLineDistance(hit.line, _centreMoveEnd));
