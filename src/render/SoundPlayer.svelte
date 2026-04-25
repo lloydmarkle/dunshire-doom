@@ -1,4 +1,4 @@
-<script lang="ts" context="module">
+<script lang="ts" module>
     export function createSoundBufferCache(audio: AudioContext, wad: DoomWad) {
         const cache = new Map<SoundIndex, AudioBuffer>();
         return (snd: SoundIndex) => {
@@ -54,14 +54,15 @@
     import { MapObject, PlayerMapObject, SoundIndex, type Sector, type SoundEmitter, DoomWad, xyDistSqr, word, dword } from "../doom";
     import { Vector3 } from "three";
     import { randInt } from "three/src/math/MathUtils";
-    import { onDestroy } from "svelte";
-    import { monitorMapObject } from "./Map/SvelteBridge";
 
-    export let audioRoot: AudioNode;
-    export let wad: DoomWad;
-    export let soundEmitter: SoundEmitter;
-    export let timescale: number;
-    export let player: PlayerMapObject = null;
+    interface Props {
+        audioRoot: AudioNode;
+        wad: DoomWad;
+        soundEmitter: SoundEmitter;
+        timescale: number;
+        player: PlayerMapObject;
+    }
+    let { audioRoot, timescale, soundEmitter, wad, player = null }: Props = $props();
 
     const { audio, settings } = useAppContext();
     const { experimentalSoundHacks, maxSoundChannels } = settings;
@@ -70,7 +71,7 @@
     // https://web.archive.org/web/20211127055143/http://www.trilobite.org/doom/doom_metrics.html
     const verticalMeters = 0.03048;
 
-    $: playbackRate = Math.min(timescale, 1.5) * .7 + .3;
+    const playbackRate = $derived(Math.min(timescale, 1.5) * .7 + .3);
     function gainNode(t: number, value: number, buffer: AudioBuffer) {
         // why set the gain this way? Without it, we get a bunch of popping when sounds start and stop
         const node = audio.createGain();
@@ -80,7 +81,7 @@
     const defaultPosition = new Vector3();
     // Camera position or player position? I think camera is probably more useful (especially for orthogonal/follow cam)
     // even though it's less accurate.
-    $: playerPosition = player?.position ?? defaultPosition;
+    const playerPosition = $derived(player?.position ?? defaultPosition);
     function updateListener(position: Vector3, yaw: number, pitch: number) {
         if (!player) {
             // if we don't have a player, we don't need positional audio
@@ -107,16 +108,10 @@
         }
     }
 
-    let unsub = () => {};
-    onDestroy(unsub);
-    $: if (player?.map) {
-        unsub();
-        unsub = monitorMapObject(player?.map, player, mo => {
-            updateListener(mo.position, mo.direction, mo.pitch);
-        });
-    }
+    const tickN = $derived(soundEmitter.time.tickN);
+    $effect(() => tickN.subscribe(() => updateListener(player?.position, player?.direction, player?.pitch)));
 
-    const soundBuffer = createSoundBufferCache(audio, wad);
+    const soundBuffer = $derived(createSoundBufferCache(audio, wad));
     const isSingletonSound = (snd: SoundIndex) => (
         snd === SoundIndex.sfx_pistol
         || snd === SoundIndex.sfx_sawup
@@ -242,18 +237,18 @@
         }
     }
 
-    $: channelGain = (1 / 20 * Math.sqrt(Math.log($maxSoundChannels)));
-    $: soundChannels = Array.from({ length: $maxSoundChannels }, () => new SoundChannel());
+    const channelGain = $derived(1 / 20 * Math.sqrt(Math.log($maxSoundChannels)));
+    const soundChannels = $derived(Array.from({ length: $maxSoundChannels }, () => new SoundChannel()));
 
     let lastSetDistanceTick = -1;
-    soundEmitter.onSound((snd, location) => {
+    $effect(() => soundEmitter.onSound((snd, location) => {
         const isPositional = player && location && location !== player;
         const position = !isPositional ? playerPosition :
             ('soundTarget' in location) ? location.center
             : location.position;
 
-        if (lastSetDistanceTick !== soundEmitter.time.tickN.val) {
-            lastSetDistanceTick = soundEmitter.time.tickN.val;
+        if (lastSetDistanceTick !== $tickN) {
+            lastSetDistanceTick = $tickN;
             soundChannels.forEach(ch => ch.setDistanceTo(playerPosition));
         }
 
@@ -282,5 +277,5 @@
             channel.stop();
         }
         channel.play(snd, location, position, dist);
-    });
+    }));
 </script>
