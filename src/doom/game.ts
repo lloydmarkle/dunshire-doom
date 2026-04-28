@@ -24,6 +24,7 @@ export interface GameSettings {
     noclip: Store<boolean>;
     alwaysRun: Store<boolean>;
     freeFly: Store<boolean>;
+    playerMoveOnTic: Store<boolean>;
     automapMode: Store<'seen' | 'map-only' | 'everything'>;
     maxLostSouls: Store<number>;
     randomNumbers: Store<'table' | 'computed'>,
@@ -143,17 +144,30 @@ export class Game implements SoundEmitter {
                 this.time.partialTick.set(partial);
             }
 
-            try {
-                this.map.val?.timeStep(this.time);
-                if (isTick) {
-                    this.map.val?.tick();
+            const map = this.map.val;
+            if (map) {
+                try {
+                    if (!this.settings.playerMoveOnTic.val) {
+                        map.timeStep(this.time);
+                    } else if (isTick) {
+                        this.time.delta = tickTime;
+                        map.timeStep(this.time);
+                    }
+                    if (isTick) {
+                        // map.tick() can clear this value so make sure we preserve it. An alternative here would be to
+                        // move this call before map.timestep (which handles player input) but I like the idea of processing
+                        // player input and updating map immediately rather than waiting 1 tick.
+                        const playerTeleported = map.player.teleported;
+                        map.tick();
+                        map.player.teleported = playerTeleported;
+                    }
+                } catch (exception) {
+                    throwDoomError({
+                        code: 4,
+                        details: { game: this, exception },
+                        message: 'Logical error',
+                    });
                 }
-            } catch (exception) {
-                throwDoomError({
-                    code: 4,
-                    details: { game: this, exception },
-                    message: 'Logical error',
-                });
             }
         }
         this.remainingTime = scaledDelta;

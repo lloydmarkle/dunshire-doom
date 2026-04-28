@@ -20,14 +20,17 @@
     const { editor } = useAppContext();
     const interact = interactivity({ enabled: $editor.active });
     $: interact.enabled.set($editor.active);
+
+    // NB: render player before MapGeometry/Sprites because it includes the camera and we want to update
+    // camera first and then let sprites/map geometry pick up the correct camera position/angle
 </script>
 
 <SkyBox />
 
+<Player />
+
 <MapGeometry {map} {lighting} />
 
 <Sprites {map} {spriteSheet} {lighting} />
-
-<Player />
 
 <EditorTagLink {map} />

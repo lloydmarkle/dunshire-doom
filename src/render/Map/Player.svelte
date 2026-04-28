@@ -12,7 +12,7 @@
     import { useDoomMap } from "./Context.svelte";
 
     const { map, renderSectors } = useDoomMap();
-    const { cameraMode, renderMode } = useAppContext().settings;
+    const { cameraMode, renderMode, playerMoveOnTic } = useAppContext().settings;
     const player = map.player as PlayerMapObject;
 
     const { position: playerPosition } = player.renderData;
@@ -46,5 +46,5 @@
 {:else if $cameraMode === '3p' || $cameraMode === '3p-noclip'}
     <FollowCam {yScale} />
 {:else}
-    <FirstPersonCam {yScale} />
+    <FirstPersonCam {yScale} interpolate={$playerMoveOnTic} />
 {/if}

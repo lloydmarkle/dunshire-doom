@@ -81,6 +81,7 @@ export class GameInput {
     }
 
     evaluate(time: GameTime) {
+        this.player.teleported = false;
         if (this.player.isDead) {
             this.player.updateViewHeight(time);
             // wait till view height gets close to the ground before we allow restarting (so that the player doesn't miss out!)

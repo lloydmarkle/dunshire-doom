@@ -92,7 +92,7 @@ const bodyMover: Mover = (() => {
                         const endSide = Math.sign(signedLineDistance(hit.line, vec));
                         if (startSide !== endSide) {
                             self.map.triggerSpecial(hit.line, self, 'W', hit.side);
-                            // a teleport could changes mobj position so only continue is position is unchanged
+                            // a teleport could change mobj position so only continue if position is unchanged
                             return start.equals(self.position);
                         }
                     }
