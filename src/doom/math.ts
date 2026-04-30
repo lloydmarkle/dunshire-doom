@@ -239,9 +239,6 @@ const _sweepZeroLine: Line = { x: 0, y: 0, dx: 0, dy: 0, };
 const _sweepVec = { x: 0, y: 0, u: 0 };
 const _sweepLineNormal = { x: 0, y: 0 };
 export function sweepAABBLine(position: Vertex, radius: number, velocity: Vertex, line: Line): IntersectionPoint {
-    // adaptaion of the code from this question:
-    // https://gamedev.stackexchange.com/questions/29479
-
     if (radius < 0.001) {
         // when AABB "radius" is 0, we are basically testing a line from position to position+velocity against another
         // line so do that test instead because this one gets some rounding errors when radius is 0.
@@ -251,6 +248,8 @@ export function sweepAABBLine(position: Vertex, radius: number, velocity: Vertex
         _sweepZeroLine.dy = velocity.y;
         return lineLineIntersect(_sweepZeroLine, line, true) as any;
     }
+
+    // adapted from code in: https://gamedev.stackexchange.com/questions/29479
 
     // form an AABB using position and radius
     const boxMinX = position.x - radius;
@@ -287,6 +286,7 @@ export function sweepAABBLine(position: Vertex, radius: number, velocity: Vertex
     } else {
         if (lineMinX >= boxMaxX || lineMaxX <= boxMinX) { return null; }
     }
+    if (hitTime > outTime) { return null; }
 
     // Y axis overlap
     const lineMinY = Math.min(line.y, line.y + line.dy);
@@ -302,10 +302,7 @@ export function sweepAABBLine(position: Vertex, radius: number, velocity: Vertex
     } else {
         if (lineMinY >= boxMaxY || lineMaxY <= boxMinY) { return null; }
     }
-
-    if (hitTime > outTime) {
-        return null;
-    }
+    if (hitTime > outTime) { return null; }
 
     // collision happened, return point of impact
     _sweepVec.x = position.x + velocity.x * hitTime;

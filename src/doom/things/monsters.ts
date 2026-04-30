@@ -1003,11 +1003,14 @@ function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines
     // only check centre of object movement for special triggers (not edges like players do)
     _centreMoveEnd.copy(mobj.position).add(move);
     const minRadius = 0.0001;
+    // HACK: shrink monster radius just a little bit so they can move in tight spaces. Our sweep collision detection
+    // does not allow partial movement like DOOM's stepped collisions
+    const radius = mobj.info.radius - 0.01;
     // compute highest and lowest floor we are touching because monsters cannot climb narrow steps
     // (skip this check for floating monsters)
-    const maxFloorChangeOK = (mobj.info.flags & MFFlags.MF_FLOAT) || maxFloorChange(mobj, move, mobj.info.radius) <= maxStepSize;
+    const maxFloorChangeOK = (mobj.info.flags & MFFlags.MF_FLOAT) || maxFloorChange(mobj, move, radius) <= maxStepSize;
 
-    if (mobj.info.radius <= minRadius) {
+    if (radius <= minRadius) {
         // a near 0 radius means we're dealing with a ghost monster! We handle those collisions differently
         // See also https://doomwiki.org/wiki/Ghost_monster or https://classicdoom.com/ghostfaq.htm
         const newSector = mobj.map.data.findSector(_centreMoveEnd.x, _centreMoveEnd.y);
@@ -1024,13 +1027,13 @@ function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines
                 if (move.dot(_nVec) >= 0) {
                     continue;
                 }
-                const point = sweepAABBAABB(mobj.position, mobj.info.radius, move, hit.mobj.position, hit.mobj.info.radius);
+                const point = sweepAABBAABB(mobj.position, radius, move, hit.mobj.position, hit.mobj.info.radius);
                 if (!point) {
                     continue;
                 }
             } else {
                 // classic doom movement allowed the monster to move if the endpoint is okay so that's what we check
-                const point = sweepAABBAABB(_centreMoveEnd, mobj.info.radius, zeroVec, hit.mobj.position, hit.mobj.info.radius);
+                const point = sweepAABBAABB(_centreMoveEnd, radius, zeroVec, hit.mobj.position, hit.mobj.info.radius);
                 if (!point) {
                     continue;
                 }
@@ -1043,7 +1046,7 @@ function precomputedFindMoveBlocker(mobj: MapObject, move: Vector3, specialLines
             if (move.dot(_nVec) >= 0) {
                 continue;
             }
-            const point = sweepAABBLine(mobj.position, mobj.info.radius, move, hit.seg);
+            const point = sweepAABBLine(mobj.position, radius, move, hit.seg);
             if (!point) {
                 continue;
             }
