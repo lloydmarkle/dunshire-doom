@@ -80,7 +80,6 @@ export class Game implements SoundEmitter {
     private remainingTime = 0; // seconds
     private nextTickTime = 0; // seconds
     time = {
-        playTime: 0,
         scale: 1,
         elapsed: 0, // seconds
         delta: 0, // seconds
@@ -144,30 +143,31 @@ export class Game implements SoundEmitter {
                 this.time.partialTick.set(partial);
             }
 
-            const map = this.map.val;
-            if (map) {
-                try {
-                    if (!this.settings.playerMoveOnTic.val) {
-                        map.timeStep(this.time);
-                    } else if (isTick) {
-                        this.time.delta = tickTime;
-                        map.timeStep(this.time);
-                    }
-                    if (isTick) {
-                        // map.tick() can clear this value so make sure we preserve it. An alternative here would be to
-                        // move this call before map.timestep (which handles player input) but I like the idea of processing
-                        // player input and updating map immediately rather than waiting 1 tick.
-                        const playerTeleported = map.player.teleported;
-                        map.tick();
-                        map.player.teleported = playerTeleported;
-                    }
-                } catch (exception) {
-                    throwDoomError({
-                        code: 4,
-                        details: { game: this, exception },
-                        message: 'Logical error',
-                    });
+            if (!this.map.val) {
+                continue;
+            }
+            try {
+                const map = this.map.val;
+                if (!this.settings.playerMoveOnTic.val) {
+                    map.input.evaluate(this.time);
+                } else if (isTick) {
+                    this.time.delta = tickTime;
+                    map.input.evaluate(this.time);
                 }
+                if (isTick) {
+                    // map.tick() can clear this value so make sure we preserve it. An alternative here would be to
+                    // move this call before map.timestep (which handles player input) but I like the idea of processing
+                    // player input and updating map immediately rather than waiting 1 tick.
+                    const playerTeleported = map.player.teleported;
+                    map.tick();
+                    map.player.teleported = playerTeleported;
+                }
+            } catch (exception) {
+                throwDoomError({
+                    code: 4,
+                    details: { game: this, exception },
+                    message: 'Logical error',
+                });
             }
         }
         this.remainingTime = scaledDelta;

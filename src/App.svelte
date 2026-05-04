@@ -118,7 +118,6 @@
             game.intermission.val.playerStats[0].kills = parts[0];
             game.intermission.val.playerStats[0].items = parts[1];
             game.intermission.val.playerStats[0].secrets = parts[2];
-            game.time.playTime = parts[3];
         }
     }
 

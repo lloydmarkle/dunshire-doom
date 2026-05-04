@@ -37,7 +37,7 @@
     let timeText = formatTime(0);
     const tick = player.map.game.time.tick;
     $: if (showExtendedHud && $tick) {
-        timeText = formatTime(player.map.game.time.elapsed);
+        timeText = formatTime(player.map.game.time.elapsed - player.map.startTime);
     }
     function formatTime(dt: number) {
         dt = Math.max(0, dt);

@@ -75,6 +75,7 @@ export class MapRuntime {
 
     readonly player: PlayerMapObject;
     readonly input: GameInput;
+    readonly startTime: number;
     readonly stats = {
         totalItems: 0,
         totalKills: 0,
@@ -123,6 +124,7 @@ export class MapRuntime {
         readonly data: MapData, // TODO: make this non-public?
         readonly game: Game,
     ) {
+        this.startTime = game.time.elapsed;
         this.musicTrack = store(mapMusicTrack(game, name));
 
         this.initialMapState = captureInitialMapState(this);
@@ -269,11 +271,6 @@ export class MapRuntime {
         mobj.dispose();
         this.objs.delete(mobj);
         this.events.emit('mobj-removed', mobj);
-    }
-
-    timeStep(time: GameTime) {
-        this.stats.elapsedTime += time.delta;
-        this.input.evaluate(time);
     }
 
     tick() {

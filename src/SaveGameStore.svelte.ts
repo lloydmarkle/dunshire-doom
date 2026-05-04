@@ -123,7 +123,7 @@ export class SaveGameStore {
                 totalKills: game.map.val.stats.totalKills,
                 secrets: data.player.stats.secrets,
                 totalSecrets: game.map.val.stats.totalSecrets,
-                time: game.map.val.stats.elapsedTime,
+                time: data.game.elapsedTime - data.map.startTime,
             },
         });
     }

@@ -76,13 +76,13 @@ export const exportMap = (map: MapRuntime) => {
         mapName: map.name,
         skill: map.game.skill,
         elapsedTime: map.game.time.elapsed,
-        playTime: map.game.time.playTime,
         rngIndex: map.game.rng.index,
         mapStats: map.game.mapStats,
         // TODO: convert to hash of wads or some other signature?
         wads: map.game.wad.name.split('&').map(e => e.split('=')[1]),
     };
     const mapState = {
+        startTime: map.startTime,
         things: [...mobjs.keys().map(mobjState)],
         sectors: [...map.data.sectors.filter(sectorChanged).map(sectorState)],
         linedefs: [...map.data.linedefs.filter(linedefChanged).map(linedefState)],
@@ -157,6 +157,7 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
 
     // restore map sectors and linedefs then apply saved diffs
     map.initialMapState.restore();
+    const totalSecrets = map.data.sectors.filter(e => e.type === 9 || (e.type & 0x80)).length;
     for (let sec of data.map.sectors) {
         const dest = map.data.sectors[sec.num];
         if ('type' in sec) dest.type = sec.type;
@@ -263,13 +264,14 @@ export const importMap = (map: MapRuntime, data: MapExport) => {
     }
 
     // restore game time
+    (map as any).startTime = data.map.startTime ?? data.game.elapsedTime;
     map.game.mapStats = data.game.mapStats ?? {};
-    map.game.time.playTime = data.game.playTime;
     map.game.time.elapsed = data.game.elapsedTime;
     (map.game as any).nextTickTime = Math.ceil(data.game.elapsedTime / tickTime) * tickTime;
     if (data.game.rngIndex > -1) {
         (map.game.rng as any)._index = data.game.rngIndex;
     }
+    map.stats.totalSecrets = totalSecrets;
     map.stats.totalKills = mobjs.filter(e => e.info.flags & MFFlags.MF_COUNTKILL).length;
     map.stats.aliveMonsters = mobjs.filter(e => !e.isDead && e.info.flags & MFFlags.MF_COUNTKILL).length;
 

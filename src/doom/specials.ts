@@ -1491,8 +1491,8 @@ export function exitLevel(mobj: MapObject, target: 'secret' | 'normal', nextMapO
     );
 
     // intermission screen stats
+    mobj.map.stats.elapsedTime = game.time.elapsed - mobj.map.startTime;
     game.mapStats[mapName] = { ...mobj.map.stats, ...mobj.map.player.stats };
-    game.time.playTime += mobj.map.stats.elapsedTime;
     game.intermission.set({
         // TODO: network games should have multiple players
         playerStats: [mobj.map.player.stats],

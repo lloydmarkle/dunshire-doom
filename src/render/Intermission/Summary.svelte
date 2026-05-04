@@ -59,7 +59,7 @@
         ? (game.wad.gameDefinitions.pars.doom1[episode - 1] ?? game.wad.gameDefinitions.pars.doom1[0])[mapNum(details.finishedMap.name)]
         : game.wad.gameDefinitions.pars.doom2[mapNum(details.finishedMap.name)]);
     const mapTime = ticker(3, stats.elapsedTime);
-    const gameTime = ticker(3, details.finishedMap.game.time.playTime);
+    const gameTime = ticker(3, Object.values(details.finishedMap.game.mapStats).reduce((time, stat) => time + stat.elapsedTime, 0));
     const countState: StateFn = (() => {
         let waitTime = ticksPerSecond;
         return button => {
