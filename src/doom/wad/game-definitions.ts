@@ -74,7 +74,10 @@ type RemoveFirst<T extends unknown[]> = T extends [infer _First, ...infer R] ? R
 function applyDehacked(data: Uint8Array, gameDef: GameDefinition) {
     let lcActions = new Map(Object.keys(ActionIndex).map(e => [e.toLowerCase(), ActionIndex[e]]));
     const lines = new TextDecoder().decode(data).split('\n')
-        .filter(e => !e.startsWith('#')).map(e => e.split('#')[0].trim());
+        .filter(e => !e.startsWith('#'))
+        .map(e => e.replace(/id #/i, 'id @@@'))
+        .map(e => e.split('#')[0].trim())
+        .map(e => e.replace(/id @@@/i, 'id #'));
     let dehackedWarnings: string[] = [];
     let i = 0;
 
