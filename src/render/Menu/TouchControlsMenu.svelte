@@ -89,7 +89,7 @@
 </div>
 
 <div
-    transition:fly={{ x: '100%', delay: 200 }}
+    transition:fly={{ x: '-100%'}}
     class="bg-base-100 rounded-box shadow-xl grid grid-rows-[minmax(0,1fr)_max-content] grid-cols-3 mx-2 gap-2 relative"
 >
     <button class="btn btn-primary" on:click={() => subMenu = ''}>Save</button>

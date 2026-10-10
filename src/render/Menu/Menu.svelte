@@ -253,7 +253,7 @@
     "
     class:hidden={showTouchControls && subMenu === 'controls'}
     >
-        <div class="flex flex-col gap-2 transition-transform"
+        <div class="flex flex-col gap-2 transition-transform pb-16"
             class:menu-go-up={paletteActive}
         >
             <div class="self-center pt-2"><a href="#{game.wad.name}&endoom"><Picture name="M_DOOM" /></a></div>

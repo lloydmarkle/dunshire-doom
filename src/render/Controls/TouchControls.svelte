@@ -20,7 +20,6 @@
     const { settings } = useAppContext();
     const { touchDeadZone, tapTriggerTime, touchLookSpeed, analogMovement, touchAreaSize } = settings;
     $: halfTouchSize = $touchAreaSize / 2;
-    const nowTime = () => new Date().getTime() * 0.001;
     const weaponSprites: [string, number, number][] = [
         ['PUNGB0', 26, -5],
         ['SAWGC0', 23, -10],
@@ -65,111 +64,116 @@
         return Math.max(-1, Math.min(1, Math.sign(val)));
     }
 
-    function findTouch(tl: TouchList, id: number) {
-        for (let i = 0; i < tl.length; i++) {
-            if (tl[i].identifier === id) {
-                return tl[i];
-            }
-        }
-        return tl[0];
-    }
-
     type Params = {
         touchAreaSize: number;
         clipFn: (x: number) => number;
+        deadZone: number;
     };
     type Point = { x: number, y: number };
+    interface TouchState {
+        x: number;
+        y: number;
+        dx: number;
+        dy: number;
+    }
     interface Attributes {
-        'on:tzone-start': EventHandler<CustomEvent<Point>>;
-        'on:tzone-point': EventHandler<CustomEvent<Point>>;
+        'on:tzone-start': EventHandler<CustomEvent<TouchState>>;
+        'on:tzone-stop': EventHandler;
+        'on:tzone-update': EventHandler<CustomEvent<TouchState>>;
         'on:tzone-tap': EventHandler;
         'on:tzone-lock': EventHandler;
         'on:tzone-unlock': EventHandler;
     }
 
     const touchZoneControls: Action<HTMLElement, Params, Attributes> = (node, params): ActionReturn<Params, Attributes> => {
-        let tapLock = false;
         let touchTime = 0;
-        let touchNum: number;
         let touchActive = false;
         let invTouchBoxSize = 1 / params.touchAreaSize;
         let startPoint = { x: 0, y: 0 };
-        let point = { x: 0, y: 0 };
+        let last = { x: 0, y: 0 };
+        let eventData = {
+            x: 0, y: 0,
+            dx: 0, dy: 0,
+        }
 
-        // TODO: I wonder how hard it would be to rewrite this with pointer events? No need to fuss with touch ids?
-        node.addEventListener('touchstart', touchstart);
-        node.addEventListener('touchmove', touchmove);
-        node.addEventListener('touchend', touchend);
-        node.addEventListener('touchcancel', touchend);
+        const elapsedTime = (ev: UIEvent) => (ev.timeStamp - touchTime) * .001;
+
+        node.addEventListener('pointerdown', touchstart);
+        node.addEventListener('pointermove', touchmove);
+        node.addEventListener('pointerup', touchend);
+        node.addEventListener('pointercancel', touchend);
         const update = (params: Params) => {
             invTouchBoxSize = 1 / params.touchAreaSize;
         };
         const destroy = () => {
-            node.removeEventListener('touchstart', touchstart);
-            node.removeEventListener('touchmove', touchmove);
-            node.removeEventListener('touchend', touchend);
-            node.removeEventListener('touchcancel', touchend);
+            node.removeEventListener('pointerdown', touchstart);
+            node.removeEventListener('pointermove', touchmove);
+            node.removeEventListener('pointerup', touchend);
+            node.removeEventListener('pointercancel', touchend);
         }
         return { update, destroy };
 
-        function touchstart(ev: TouchEvent) {
+        function touchstart(ev: PointerEvent) {
             ev.preventDefault();
-            ev.timeStamp
-            const now = nowTime();
-            const elapsed = (now - touchTime);
-            if (elapsed < 2 * $tapTriggerTime) {
-                tapLock = true;
+            if (elapsedTime(ev) < 2 * $tapTriggerTime) {
                 node.dispatchEvent(new Event('tzone-lock'));
             }
-            touchTime = now;
+            touchTime = ev.timeStamp;
 
-            touchNum = ev.changedTouches[0].identifier;
             // don't start a second tick function if one is already active
             if (!touchActive) {
                 requestAnimationFrame(onTick);
             }
             touchActive = true;
-            initTouch(findTouch(ev.touches, touchNum));
+            initTouch(ev);
         }
 
-        function touchmove(ev: TouchEvent) {
+        function touchmove(ev: PointerEvent) {
             ev.preventDefault();
-            updateTouch(findTouch(ev.touches, touchNum));
+            updateTouch(ev);
         }
 
-        function touchend(ev: TouchEvent) {
+        function touchend(ev: PointerEvent) {
             ev.preventDefault();
-            if (nowTime() - touchTime < $tapTriggerTime) {
+            if (elapsedTime(ev) < $tapTriggerTime) {
                 node.dispatchEvent(new Event('tzone-tap'));
             }
-            tapLock = false;
             node.dispatchEvent(new Event('tzone-unlock'));
+            node.dispatchEvent(new Event('tzone-stop'));
             touchActive = false;
-            point.x = point.y = 0;
+            eventData.x = eventData.y = 0;
         }
 
-        function initTouch(t: Touch) {
+        function initTouch(ev: PointerEvent) {
+            // TODO: probably we should track pointerId to manage multitouch better
             const bounds = node.getBoundingClientRect();
             const relativeStart = {
-                x: t.clientX - bounds.x,
-                y: t.clientY - bounds.y,
+                x: ev.clientX - bounds.x,
+                y: ev.clientY - bounds.y,
             };
             node.dispatchEvent(new CustomEvent('tzone-start', { detail: relativeStart }));
 
-            startPoint.x = point.x = t.clientX;
-            startPoint.y = point.y = t.clientY;
-            updateTouch(t);
+            startPoint.x = last.x = eventData.x = ev.clientX;
+            startPoint.y = last.y = eventData.y = ev.clientY;
+            updateTouch(ev);
         }
-        function updateTouch(t: Touch) {
-            point.x = params.clipFn((t.clientX - startPoint.x) * invTouchBoxSize);
-            point.y = params.clipFn((t.clientY - startPoint.y) * invTouchBoxSize);
+
+        function updateTouch(ev: PointerEvent) {
+            eventData.dx = ev.clientX - last.x;
+            eventData.dy = ev.clientY - last.y;
+            last.x = ev.clientX;
+            last.y = ev.clientY;
+            eventData.x = params.clipFn((ev.clientX - startPoint.x) * invTouchBoxSize);
+            eventData.y = params.clipFn((ev.clientY - startPoint.y) * invTouchBoxSize);
         }
 
         function onTick() {
-            node.dispatchEvent(new CustomEvent('tzone-point', { detail: point }));
-            if (touchActive) {
-                requestAnimationFrame(onTick);
+            if (!touchActive) {
+                return;
             }
+            node.dispatchEvent(new CustomEvent('tzone-update', { detail: eventData }));
+            requestAnimationFrame(onTick);
+            eventData.dx = eventData.dy = 0;
         }
     };
 
@@ -183,23 +187,28 @@
 
     $: moveStartPoint = defaultTouchZonePosition;
     let movePoint = { x: 50, y: 50 };
-    function touchMove(ev: CustomEvent<Point>) {
+    function touchMove(ev: CustomEvent<TouchState>) {
         movePoint.x = (ev.detail.x + 1) * 50;
         movePoint.y = (ev.detail.y + 1) * 50;
         game.input.move.x = ev.detail.x;
         game.input.move.y = -ev.detail.y;
     }
+    function moveStop() {
+        game.input.move.x = game.input.move.y = 0;
+        moveStartPoint = null;
+    }
 
-    $: lookStartPoint = defaultTouchZonePosition;
-    let lookPoint = { x: 50, y: 50 };
-    function touchLook(ev: CustomEvent<Point>) {
-        lookPoint.x = (ev.detail.x + 1) * 50;
-        lookPoint.y = (ev.detail.y + 1) * 50;
-        game.input.aim.x = $touchLookSpeed * Math.sign(ev.detail.x) * (ev.detail.x * ev.detail.x);
-        game.input.aim.y = $touchLookSpeed * Math.sign(ev.detail.y) * (ev.detail.y * ev.detail.y);
+    let lastTime = 0;
+    function touchLook(ev: CustomEvent<TouchState>) {
+        const { dx, dy } = ev.detail
+        const scale = $touchLookSpeed * .2 * Math.sqrt(Math.hypot(dx, dy) / Math.max(1, (ev.timeStamp - lastTime)));
+        lastTime = ev.timeStamp;
+        game.input.aim.x = dx * scale;
+        game.input.aim.y = dy * scale;
     }
 </script>
 
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="absolute inset-0 overflow-hidden">
     <div
         class="opacity-50 h-full flex justify-center items-end"
@@ -207,13 +216,13 @@
     >
         <div
             class="absolute top-0 left-0 w-1/2 h-full"
-            use:touchZoneControls={{ touchAreaSize: $touchAreaSize, clipFn: $analogMovement ? analogClip : dpadClip }}
+            use:touchZoneControls={{ touchAreaSize: $touchAreaSize, clipFn: $analogMovement ? analogClip : dpadClip, deadZone: $touchDeadZone }}
             on:tzone-start={ev => moveStartPoint = ev.detail}
             on:tzone-tap={() => useButton = true}
             on:tzone-lock={() => useLock = true}
             on:tzone-unlock={() => useLock = false}
-            on:tzone-point={touchMove}
-            on:touchend={() => moveStartPoint = null}
+            on:tzone-update={touchMove}
+            on:tzone-stop={moveStop}
         >
             {#if moveStartPoint}
             <div
@@ -233,27 +242,13 @@
 
         <div
             class="absolute top-0 right-0 w-1/2 h-full"
-            use:touchZoneControls={{ touchAreaSize: $touchAreaSize, clipFn: analogClip }}
-            on:tzone-start={ev => lookStartPoint = ev.detail}
+            use:touchZoneControls={{ touchAreaSize: $touchAreaSize, clipFn: analogClip, deadZone: 0 }}
+            on:tzone-start={ev => lastTime = ev.timeStamp}
             on:tzone-tap={() => attackButton = true}
             on:tzone-lock={() => attackLock = true}
             on:tzone-unlock={() => attackLock = false}
-            on:tzone-point={touchLook}
-            on:touchend={() => lookStartPoint = null}
+            on:tzone-update={touchLook}
         >
-            {#if lookStartPoint}
-            <div
-                transition:fade
-                style:--px="{lookPoint.x}%"
-                style:--py="{lookPoint.y}%"
-                style:--opx="{lookStartPoint.x - halfTouchSize}px"
-                style:--opy="{lookStartPoint.y - halfTouchSize}px"
-                style:--size="{$touchAreaSize}px"
-                class="touchGradient border-2 border-accent border-opacity-40 rounded-full"
-                class:show-dead-zone={showDeadZone}
-                class:extra-active={attackButton || attackLock}
-            ></div>
-            {/if}
         </div>
 
         <button title="weapon"
