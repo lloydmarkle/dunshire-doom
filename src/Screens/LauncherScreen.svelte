@@ -459,7 +459,7 @@
                         <span>{save.mapInfo.name}:</span>
                         <span>{data.skills[save.skill - 1].alias}</span>
                     </div>
-                    <div>
+                    <div class="flex flex-wrap justify-end">
                     {#each save.wads as name}
                         <div class="badge badge-secondary badge-xs">{name}</div>
                     {/each}

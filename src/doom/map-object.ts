@@ -324,9 +324,10 @@ const updateBlockMapPosition = (() => {
     };
 })();
 
+const monsterFlags = MFFlags.MF_COUNTKILL | MFFlags.MF_SHOOTABLE | MFFlags.MF_SOLID;
 export const isMonster = (spec: ThingSpec) =>
     spec.moType !== MapObjectIndex.MT_PLAYER &&
-    (spec.class === 'M' || Boolean(spec.mo.flags & (MFFlags.MF_COUNTKILL | MFFlags.MF_SHOOTABLE | MFFlags.MF_SOLID)))
+    (spec.class === 'M' || (spec.mo.flags & monsterFlags) === monsterFlags);
 
 export const maxFloatSpeed = 4;
 export const maxStepSize = 24;

@@ -248,7 +248,7 @@
     class:keyboard-controls={keyboardActive}
 >
     <div transition:fly={{ x: "-100%", duration: transitionDuration }} class="
-        bg-honeycomb
+        bg-honeycomb relative
         w-screen max-w-96 overflow-y-scroll overflow-x-hidden md:z-10
     "
     class:hidden={showTouchControls && subMenu === 'controls'}

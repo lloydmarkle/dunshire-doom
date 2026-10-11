@@ -4,14 +4,14 @@
     import TouchControls from "./Controls/TouchControls.svelte";
     import { keyboardCheatControls } from "./Controls/KeyboardCheatControls";
     import { Icon } from '@steeze-ui/svelte-icon'
-    import { Bars3BottomLeft } from '@steeze-ui/heroicons'
+    import { Bars3BottomLeft, Map } from '@steeze-ui/heroicons'
     import { useAppContext, useDoom } from "./DoomContext";
 
     export let paused: boolean;
 
     const { game, showAutomap } = useDoom();
     const { settings, pointerLock } = useAppContext();
-    const { cameraMode, keymap, mouseSensitivity, mouseInvertY, mouseSwitchLeftRightButtons, hudStyle } = settings;
+    const { cameraMode, keymap, mouseSensitivity, mouseInvertY, mouseSwitchLeftRightButtons } = settings;
     const touchDevice = matchMedia('(hover: none)').matches;
     const isPointerLocked = pointerLock.isPointerLocked;
 
@@ -26,12 +26,13 @@
 <div use:mouseControls={{ input: game.input, mouseSpeed: $mouseSensitivity, invertY: $mouseInvertY, swapButtons: $mouseSwitchLeftRightButtons }}></div>
 {/if}
 {#if touchDevice && !paused}
-    <button
-        class="absolute top-12 left-4 text-4xl z-10"
-        class:top-4={$hudStyle === 'bottom'}
-        on:click={() => $isPointerLocked = false}
-    >
-        <Icon class="swap-on fill-current opacity-60" src={Bars3BottomLeft} theme='solid' size="2rem"/>
-    </button>
+    <div class="absolute top-2 left-2 text-4xl z-10 flex flex-col gap-4">
+        <button on:click={() => $isPointerLocked = false}>
+            <Icon class="opacity-60" src={Bars3BottomLeft} theme='solid' size="2rem"/>
+        </button>
+        <button on:click={() => $showAutomap = !$showAutomap}>
+            <Icon class="opacity-60" src={Map} theme='outline' size="2rem"/>
+        </button>
+    </div>
     <TouchControls player={$map?.player} />
 {/if}

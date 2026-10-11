@@ -109,6 +109,7 @@ export class MapRuntime {
     readonly automap = {
         lines: new Set<number>(),
         zoom: 500,
+        rotation: 0,
         viewPosition: { x: 0, y: 0 },
         marks: new Array<Vertex>(10).fill(null),
     };

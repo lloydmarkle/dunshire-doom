@@ -1,16 +1,19 @@
 <script lang="ts">
     import type { EventHandler } from "svelte/elements";
-    import { type PlayerMapObject } from "../../doom";
+    import { HALF_PI, normalizeAngle, ToDegrees, type PlayerMapObject } from "../../doom";
     import type { Action, ActionReturn } from "svelte/action";
     import Picture from "../Components/Picture.svelte";
     import { useAppContext, useDoom } from "../DoomContext";
     import { fade, fly } from "svelte/transition";
+    import { ArrowLeftCircle, MapPin, ViewfinderCircle, ArrowPath, CubeTransparent } from "@steeze-ui/heroicons";
+    import { Icon } from "@steeze-ui/svelte-icon";
+    import { cycleOverlay } from "../Automap/Root.svelte";
 
     export let player: PlayerMapObject = null;
     export let defaultTouchZonePosition: Point = null;
     export let showDeadZone = false;
 
-    const { game } = useDoom();
+    const { game, showAutomap } = useDoom();
     const hasSuperShotgun = Boolean(game.wad.spriteTextureData('SHT2A0'));
     $: tickN = game.time.tickN;
     $: inventory = player?.inventory;
@@ -18,7 +21,7 @@
     $: currentWeaponNum = (playerWeapons ?? []).findIndex(p => p?.name === player?.weapon?.val?.name);
 
     const { settings } = useAppContext();
-    const { touchDeadZone, tapTriggerTime, touchLookSpeed, analogMovement, touchAreaSize } = settings;
+    const { touchDeadZone, tapTriggerTime, touchLookSpeed, analogMovement, touchAreaSize, automapFollow, automapRotate } = settings;
     $: halfTouchSize = $touchAreaSize / 2;
     const weaponSprites: [string, number, number][] = [
         ['PUNGB0', 26, -5],
@@ -102,15 +105,15 @@
         node.addEventListener('pointermove', touchmove);
         node.addEventListener('pointerup', touchend);
         node.addEventListener('pointercancel', touchend);
-        const update = (params: Params) => {
-            invTouchBoxSize = 1 / params.touchAreaSize;
-        };
         const destroy = () => {
             node.removeEventListener('pointerdown', touchstart);
             node.removeEventListener('pointermove', touchmove);
             node.removeEventListener('pointerup', touchend);
             node.removeEventListener('pointercancel', touchend);
-        }
+        };
+        const update = (params: Params) => {
+            invTouchBoxSize = 1 / params.touchAreaSize;
+        };
         return { update, destroy };
 
         function touchstart(ev: PointerEvent) {
@@ -206,12 +209,124 @@
         game.input.aim.x = dx * scale;
         game.input.aim.y = dy * scale;
     }
+
+    function resetRotation() {
+        $automapRotate = !$automapRotate;
+        game.map.val.automap.rotation = 0;
+    }
+
+    let markIndex = game.map.val?.automap.marks.length ?? 0;
+    function dropPin() {
+        const map = game.map.val;
+        map.player.hudMessage.set(map.game.wad.gameDefinitions.text.M_MAPMARK.replace('%d', (markIndex % 10).toString()));
+        map.automap.marks[markIndex++ % 10] = { ...map.automap.viewPosition };
+    }
+
+    $: mapAngle = 0;
+    type AutomapTouchParams = { active: boolean };
+    const automapControls: Action<HTMLElement, AutomapTouchParams> = (node, params): ActionReturn => {
+        const moveEpsilon = .2;
+        const PIx2 = Math.PI * 2;
+        const evCache: PointerEvent[] = [];
+        function removeEvent(ev: PointerEvent) {
+            const index = evCache.findIndex(e => e.pointerId === ev.pointerId);
+            evCache.splice(index, 1);
+        }
+        let state = { dist: -1, angle: PIx2, mid: { x: 0, y: 0 }, active: false };
+        const resetState = () => {
+            state.dist = -1;
+            state.angle = PIx2;
+            state.mid.x = state.mid.y = 0;
+        }
+
+        const listenerOpts = { capture: true };
+        const update = ({ active }: AutomapTouchParams) => {
+            if (!active) {
+                destroy();
+            } else {
+                node.addEventListener('pointerdown', pointerdown, listenerOpts);
+                node.addEventListener('pointermove', pointermove, listenerOpts);
+                node.addEventListener('pointerup', pointerup, listenerOpts);
+                node.addEventListener('pointercancel', pointerup, listenerOpts);
+            }
+        };
+        const destroy = () => {
+            node.removeEventListener('pointerdown', pointerdown, listenerOpts);
+            node.removeEventListener('pointermove', pointermove, listenerOpts);
+            node.removeEventListener('pointerup', pointerup, listenerOpts);
+            node.removeEventListener('pointercancel', pointerup, listenerOpts);
+        };
+        update(params);
+        return { destroy, update };
+
+        function pointerup(ev: PointerEvent) {
+            removeEvent(ev);
+            // If the number of pointers down is less than two then reset diff tracker
+            if (evCache.length < 2) {
+                resetState();
+            }
+            if (evCache.length === 0) {
+                state.active = false;
+            }
+        }
+        function pointerdown(ev: PointerEvent) {
+            evCache.push(ev);
+            if (evCache.length === 2) {
+                state.mid.x = (evCache[0].clientX + evCache[1].clientX) * .5;
+                state.mid.y = (evCache[0].clientY + evCache[1].clientY) * .5;
+            }
+        }
+        function pointermove(ev: PointerEvent) {
+            const index = evCache.findIndex(e => e.pointerId === ev.pointerId);
+            evCache[index] = ev;
+
+            const map = game.map.val;
+            state.active ||= evCache.length === 2 && Boolean(map);
+            if (!state.active) {
+                return;
+            }
+            ev.stopPropagation();
+            ev.preventDefault();
+
+            const dx = evCache[0].clientX - evCache[1].clientX;
+            const dy = evCache[0].clientY - evCache[1].clientY;
+
+            const angle = normalizeAngle(Math.atan2(dy, dx));
+            if (!$automapRotate && state.angle < PIx2) {
+                const delta = angle - state.angle;
+                map.automap.rotation += delta;
+                mapAngle = map.automap.rotation;
+            }
+            state.angle = angle;
+
+            const dist = Math.hypot(dx, dy);
+            if (state.dist > 0) {
+                const delta = dist - state.dist;
+                map.automap.zoom += delta;
+            }
+            state.dist = dist;
+
+            const mx = (evCache[0].clientX + evCache[1].clientX) * .5;
+            const my = (evCache[0].clientY + evCache[1].clientY) * .5;
+            const dmx = state.mid.x - mx;
+            const dmy = state.mid.y - my;
+            if (Math.abs(dmx) > moveEpsilon || Math.abs(dmy) > moveEpsilon) {
+                $automapFollow = false;
+                const scale = 2400 / map.automap.zoom;
+                map.automap.viewPosition.x += scale * (Math.cos(mapAngle) * dmx + Math.cos(mapAngle - HALF_PI) * dmy);
+                map.automap.viewPosition.y += scale * (Math.sin(mapAngle) * dmx + Math.sin(mapAngle - HALF_PI) * dmy);
+            }
+            state.mid.x = mx;
+            state.mid.y = my;
+        }
+    };
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="absolute inset-0 overflow-hidden">
     <div
-        class="opacity-50 h-full flex justify-center items-end"
+        class="opacity-50 h-full flex justify-center items-end touch-none"
+        use:automapControls={{ active: $showAutomap }}
         style:--deadZone="{$touchDeadZone * 100}%"
     >
         <div
@@ -258,6 +373,35 @@
         ></button>
     </div>
 
+    {#if $showAutomap && player}
+        <div class="absolute opacity-80 flex flex-col gap-2 p-2 bottom-0 right-0">
+        {#if !$automapFollow}
+            <button class="btn p-4 w-fit h-fit"
+                on:click={() => $automapFollow = true}
+            >
+                <Icon src={ViewfinderCircle} theme="outline" size="36px" />
+            </button>
+        {/if}
+        <button class="btn p-4 w-fit h-fit relative"
+            on:click={resetRotation}
+        >
+            <div class="rotation" style:--angle="{mapAngle * ToDegrees + 90}deg">
+                <Icon src={$automapRotate ? ArrowPath : ArrowLeftCircle} theme='outline' size="36px" />
+            </div>
+        </button>
+        <button class="btn p-4 w-fit h-fit"
+            on:click={dropPin}
+        >
+            <Icon src={MapPin} theme='outline' size="36px" />
+        </button>
+        <button class="btn p-4 w-fit h-fit"
+            on:click={cycleOverlay}
+        >
+            <Icon src={CubeTransparent} theme='outline' size="36px" />
+        </button>
+        </div>
+    {/if}
+
     {#if showWeaponMenu && player}
         <div class="absolute bottom-0 grid grid-cols-3 grid-rows-3 place-content-around gap-1 p-4">
             {#each weaponSprites as [spriteName], num}
@@ -284,8 +428,12 @@
     /* https://stackoverflow.com/questions/4472891 */
     :root {
         touch-action: pan-x pan-y;
+        user-select: none;
     }
 
+    .rotation {
+        transform: rotate(var(--angle, 0));
+    }
     .touchGradient {
         --grad-bg: transparent;
         --grad-size: 25%;

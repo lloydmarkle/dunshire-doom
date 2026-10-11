@@ -2,6 +2,10 @@
     const overlayAlpha = [.3, .6, 1];
     // store in a module so it persists for the duration of the session.
     let overlayIndex = $state(1);
+    export const cycleOverlay = () => {
+        overlayIndex = (overlayIndex + 1) % overlayAlpha.length;
+        console.log('overlay index?',overlayIndex)
+    }
 
     // colour schemes (classic, crispy, boom, zdoom)
     const colourSchemes = {
@@ -40,6 +44,7 @@
     import WallGeometry, { buildWallClipper } from "./WallGeometry.svelte";
     import { useAppContext, useDoom, type KeyMap } from "../DoomContext";
     import BlockMap from "../Components/BlockMap.svelte";
+    import { onMount } from "svelte";
     extend({ LineSegments2 });
 
     interface Props {
@@ -55,7 +60,7 @@
     const fbo = useFBO();
 
     let angle = $state(0);
-    let { zoom ,viewPosition, marks } = $state((() => map.automap)());
+    let { zoom, viewPosition, marks } = $state((() => map.automap)());
     let markIndex = marks.indexOf(null) === -1 ? 0 : marks.indexOf(null);
     $effect(() => {
         map.automap.zoom = zoom;
@@ -135,7 +140,20 @@
             wallClipper(clipCam);
             perf.measure(t0);
         }
-    })
+    });
+    $effect(() => { automapPass.uniforms.tLevel.value = overlayAlpha[overlayIndex] });
+
+    // only set hud message after onMount. Kind of a hack. Maybe these subscriptions should move somewhere else?
+    let init = false;
+    onMount(() => automapFollow.subscribe(follow => init &&
+        map.player.hudMessage.set(follow
+            ? map.game.wad.gameDefinitions.text.M_MAPFOLLOW_ON
+            : map.game.wad.gameDefinitions.text.M_MAPFOLLOW_OFF)));
+    onMount(() => automapRotate.subscribe(rotate => init &&
+        map.player.hudMessage.set(rotate
+            ? map.game.wad.gameDefinitions.text.M_MAPROTATE_ON
+            : map.game.wad.gameDefinitions.text.M_MAPROTATE_OFF)));
+    onMount(() => init = true);
 
     let automapOverride = {
         'seen': 0,
@@ -154,7 +172,7 @@
         pass = automapPass;
         processKeyboardInput();
 
-        angle = $automapRotate ? map.player.direction - HALF_PI : 0;
+        angle = map.automap.rotation + ($automapRotate ? map.player.direction - HALF_PI : 0);
         const move = 600 * (input.shift ? 5 : 1) * delta / screenZoom;
         if ($automapFollow) {
             viewPosition.x = map.player.position.x;
@@ -163,7 +181,7 @@
             viewPosition.x += move * (Math.cos(angle) * input.x + Math.cos(angle - HALF_PI) * input.y);
             viewPosition.y += move * (Math.sin(angle) * input.x + Math.sin(angle - HALF_PI) * input.y);
         }
-        zoom = Math.max(100, Math.min(1400, zoom + map.game.input.aim.z + input.z * move * screenZoom));
+        zoom = Math.max(100, Math.min(1400, map.automap.zoom + map.game.input.aim.z + input.z * move * screenZoom));
         map.game.input.aim.setZ(0);
 
         visibilityOverride = automapOverride[$automapMode] || (map.player.inventory.val.items.computerMap ? 1 : 0);
@@ -196,22 +214,9 @@
         },
         'automap-grid': () => $automapGrid = !$automapGrid,
         'automap-toggle': () => $showAutomap = !$showAutomap,
-        'automap-follow': () => {
-            $automapFollow = !$automapFollow;
-            map.player.hudMessage.set($automapFollow
-                ? map.game.wad.gameDefinitions.text.M_MAPFOLLOW_ON
-                : map.game.wad.gameDefinitions.text.M_MAPFOLLOW_OFF);
-        },
-        'automap-overlay': () => {
-            overlayIndex = (overlayIndex + 1) % overlayAlpha.length;
-            automapPass.uniforms.tLevel.value = overlayAlpha[overlayIndex];
-        },
-        'automap-rotate': () => {
-            $automapRotate = !$automapRotate;
-            map.player.hudMessage.set($automapRotate
-                ? map.game.wad.gameDefinitions.text.M_MAPROTATE_ON
-                : map.game.wad.gameDefinitions.text.M_MAPROTATE_OFF);
-        },
+        'automap-follow': () => $automapFollow = !$automapFollow,
+        'automap-overlay': cycleOverlay,
+        'automap-rotate': () => $automapRotate = !$automapRotate,
     }));
     const inactiveKeys = $derived(buildKeyMap($keymap, { 'automap-toggle': () => $showAutomap = !$showAutomap }));
     const keyMap = $derived(paused ? {} : $showAutomap ? activeKeys : inactiveKeys);

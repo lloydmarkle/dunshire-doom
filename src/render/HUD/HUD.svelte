@@ -22,13 +22,14 @@
         'HUSTR_' + player.map.name
     ) as MessageId);
 
+    $: touchMenuPadding = matchMedia('(hover: none)').matches && $hudStyle === 'top' ? 96 : 0;
     const yScale = (16 / 10) / (4 / 3);
     const { weapon, inventory } = player;
     $: weaponLights = $inventory.weapons.map(e => e?.keynum);
     const background = imageDataUrl(player.map.game.wad, 'STBAR', 'any');
     const gfx = player.map.game.wad.graphic('STBAR');
     const offsetX = (320 - gfx.width) / 2;
-    $: scale = Math.min($viewSize.width / 320, $viewSize.height / gfx.height, $maxHudScale);
+    $: scale = Math.min(($viewSize.width - touchMenuPadding) / 320, $viewSize.height / gfx.height, $maxHudScale);
     $: hudHeight = gfx.height * scale;
     $: hudTopOffset = $hudStyle !== 'top' ? '0px' :
         `calc(${hudHeight}px + 1rem + ${$extendedHud ? '2rem' : '0px'})`;

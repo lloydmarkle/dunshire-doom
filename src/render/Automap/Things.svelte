@@ -35,7 +35,7 @@
             } else {
                 s.set(nonMonsterThingSize, nonMonsterThingSize, 1);
                 const colour =
-                    (this.mo.info.flags & MFFlags.MF_SPECIAL) ? colourScheme.item :
+                    (this.mo.info.flags & MFFlags.MF_COUNTITEM) ? colourScheme.item :
                     (this.mo.info.flags & MFFlags.MF_MISSILE) ? colourScheme.enemy :
                     this.mo.type === MapObjectIndex.MT_PLAYER ? colourScheme.thing :
                     this.mo.info.doomednum !== -1 ? colourScheme.thing :
