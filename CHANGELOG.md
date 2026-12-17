@@ -7,7 +7,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.13.9] - 2026-12-17
 
+### Fixed
+- teleport momentum and exit angles (Ancient Aliens)
+- generalized floor/ceiling offset movement (Ancient Aliens)
+- wind/treadmill/pusher/current speed which improves voodoo doll movement (Ancient Aliens)
+- various linedef/special handling (again Ancient Aliens testing)
+- Fix minor texture warping with geometry interpolation
+- Fix some walls not clipping to ceiling or floor properly
+- Scrolling textures only apply to front-side of 2-sided walls
+- Floating monsters not floating upward and fix initial z-position
+- Fix map elapsed time in HUD
 
+### Added
+- Automap - it's not perfect but close
+- dehacked support. Some strings/text replace may not work and there are probably bugs but it works for many mods I've tried.
+- 35hz player movement for more deterministic gameplay. It's not enough to play demos (and never will be) but it feels more doom-like.
+
+### Changed
+- Discrete monster movement (see discussion https://www.doomworld.com/forum/post/3011326)
+- Improved touch controls, especially aiming
 
 ## [0.12.1] - 2026-03-04
 
